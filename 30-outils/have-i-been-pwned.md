@@ -4,10 +4,8 @@ type: outil
 organisme: Troy Hunt
 lien: https://haveibeenpwned.com/
 domaines: [hygiene, identite]
-niveau: debutant
 langue: en
 source: communautaire
-confiance: haute
 verifie_le: 2026-11-10
 ---
 Service gratuit qui indique si une adresse e-mail apparaît dans des fuites de données connues. Il permet aussi d'être alerté lors de nouvelles fuites.

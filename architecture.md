@@ -3,37 +3,36 @@
 ## Arborescence
 ```
 CyberSource/
-├── README.md                 # vision, objectifs, navigation
-├── architecture.md           # ce fichier : conventions, schéma, taxonomie
-├── CLAUDE.md                 # index pour les IA
-├── 00-parcours/              # roadmap d'apprentissage
-├── 10-fondamentaux/          # réseau, systèmes, crypto, identité…
-├── 20-gouvernance/           # ISO 27001/27005, RGPD, NIS2, DORA, EBIOS RM, PSSI
-├── 30-defensif/              # SOC, journalisation, détection, réponse à incident, durcissement
-├── 40-offensif-connaissance/ # MITRE ATT&CK, OWASP Top 10, mécanismes d'attaque (théorie)
-├── 50-ressources/
-│   ├── hygiene-perso/        # se protéger simplement (HIBP, gestionnaires de mots de passe…)
-│   ├── organismes/           # ANSSI, CNIL, ENISA, CISA, NIST, Cybermalveillance.gouv
-│   ├── vulnerabilites/       # CVE, NVD, CERT-FR, CISA KEV, EPSS
-│   ├── outils/               # logiciels et dépôts GitHub
-│   ├── statuts/              # liens vers les pages de statut des services critiques
-│   └── formations/           # MOOC, labs, certifications
+├── README.md                     # objectifs, périmètre, navigation
+├── architecture.md               # ce fichier : conventions, schéma, taxonomie
+├── CLAUDE.md                     # index pour les IA
+├── how_to_install_and_launch.md  # installation d'Obsidian
+├── 10-referentiels/              # type referentiel : normes, réglementations, méthodes, bases (ISO 27001, RGPD, NIS2, EBIOS RM, CVE…)
+├── 20-guides/                    # type guide : guides et recommandations (ANSSI, CNIL, NIST…)
+├── 30-outils/                    # type outil : logiciels et services en ligne
+├── 40-depots/                    # type depot : dépôts GitHub
+├── 50-statuts/                   # type statut : liens vers les pages d'état des services critiques
 ├── 60-veille/
-│   ├── sources.md            # flux RSS/Atom suivis
-│   └── digests/              # un digest par semaine : AAAA-Sxx.md
-├── _templates/               # modèles Obsidian
-├── _cache/                   # copies locales de PDF (ignoré par git)
-└── tools/                    # code Go
+│   ├── sources.md                # flux RSS/Atom/JSON suivis
+│   └── digests/                  # type digest : un digest par semaine, AAAA-Sxx.md
+├── _templates/                   # modèles Obsidian
+├── _cache/                       # copies locales de PDF (ignoré par git)
+└── tools/                        # code Go
 ```
+
+## Rangement
+- **Le dossier correspond au type** : une entrée de `type: guide` va dans `20-guides/`, etc. `cyber lint` vérifie cette correspondance.
+- **La thématique est portée uniquement par les tags `domaines`** : on filtre par domaine (Dataview, recherche, scripts), jamais par dossier.
+- Le nom de l'organisme ou de l'éditeur va dans le champ `organisme`.
 
 ## Nommage des fichiers
 - `kebab-case`, sans accents ni espaces : `guide-hygiene-anssi.md`, `iso-27001.md`.
 - Digests : `60-veille/digests/2026-S46.md` (année ISO + numéro de semaine).
 
 ## Frontmatter
-Chaque entrée commence par un bloc YAML. Les modèles de [_templates/](_templates/) le pré-remplissent.
+Chaque entrée des dossiers numérotés commence par un bloc YAML. Les modèles de [_templates/](_templates/) le pré-remplissent.
 
-**Exception — fichiers d'index :** `00-parcours/roadmap.md` et `60-veille/sources.md` organisent ou listent des entrées. Ce ne sont pas des entrées : ils n'ont pas de frontmatter, et `cyber lint` doit les ignorer.
+**Exception :** `60-veille/sources.md` est une liste de flux, pas une entrée. Il n'a pas de frontmatter, et `cyber lint` l'ignore, de même que les fichiers à la racine.
 
 ```yaml
 ---
@@ -42,10 +41,8 @@ type: guide
 organisme: ANSSI
 lien: https://messervices.cyber.gouv.fr/documents-guides/guide_hygiene_informatique_anssi.pdf
 domaines: [gouvernance, hygiene]
-niveau: debutant
 langue: fr
 source: officielle
-confiance: haute
 verifie_le: 2026-11-10
 ---
 ```
@@ -55,12 +52,10 @@ verifie_le: 2026-11-10
 |---|---|---|
 | `titre` | oui | texte libre |
 | `type` | oui | voir *Types* |
-| `lien` | oui (sauf `notion`, `digest`) | URL |
+| `lien` | oui (sauf `digest`) | URL |
 | `domaines` | oui | liste, voir *Domaines* |
-| `niveau` | oui | `debutant` · `intermediaire` · `avance` |
 | `langue` | oui | `fr` · `en` |
 | `source` | oui | `officielle` · `communautaire` · `commerciale` |
-| `confiance` | oui | `haute` · `moyenne` · `faible` |
 | `verifie_le` | oui | `AAAA-MM-JJ` : date de la dernière vérification manuelle |
 | `organisme` | non | organisme ou éditeur |
 | `depot` | non | `proprietaire/nom` pour un dépôt GitHub (sert à `cyber refresh`) |
@@ -68,7 +63,7 @@ verifie_le: 2026-11-10
 | `version` | **script** | rempli par `cyber refresh`, ne pas saisir à la main |
 
 ### Types
-`guide` · `referentiel` (norme, réglementation, cadre) · `outil` (logiciel) · `depot` (dépôt GitHub) · `formation` (MOOC, lab, certification) · `flux` (source de veille) · `statut` (page d'état d'un service) · `notion` (fiche explicative) · `digest` (synthèse de veille hebdomadaire)
+`guide` · `referentiel` (norme, réglementation, cadre, méthode) · `outil` (logiciel) · `depot` (dépôt GitHub) · `statut` (page d'état d'un service) · `digest` (synthèse de veille hebdomadaire)
 
 ### Domaines
 | Tag | Périmètre |
@@ -86,7 +81,7 @@ verifie_le: 2026-11-10
 | `reponse-incident` | gestion de crise, forensic, remédiation |
 | `durcissement` | configuration sécurisée, benchmarks CIS, guides ANSSI |
 | `vulnerabilites` | CVE, gestion des correctifs, scoring |
-| `offensif` | techniques d'attaque (connaissance seulement) |
+| `offensif` | techniques d'attaque (documentation uniquement) |
 | `veille` | actualité, alertes |
 
 Pour ajouter un domaine, on le déclare d'abord dans ce tableau : `cyber lint` refusera les valeurs inconnues.
@@ -101,7 +96,7 @@ Construit par étapes, sous un seul binaire `cyber` :
 
 | Étape | Commande | Rôle |
 |---|---|---|
-| 1 | `cyber lint` | valide le frontmatter (champs obligatoires, valeurs autorisées) |
+| 1 | `cyber lint` | valide le frontmatter (champs obligatoires, valeurs autorisées, dossier cohérent avec le type) |
 | 2 | `cyber links` | détecte les liens morts |
 | 3 | `cyber veille` | lit `60-veille/sources.md` et génère le digest de la semaine |
 | 4 | `cyber refresh` | met à jour `derniere_maj` et `version` |
@@ -111,7 +106,7 @@ Bibliothèques pressenties : `gopkg.in/yaml.v3`, `github.com/mmcdole/gofeed`.
 
 ## Feuille de route
 - **Phase 0 — conception** : README, conventions, arborescence, templates. ✅
-- **Phase 1 — contenu amorce** : migrer les premiers exemples, roadmap GRC débutant, 10 à 15 sources de veille. ✅
+- **Phase 1 — contenu amorce** : premières entrées (gouvernance, hygiène, vulnérabilités) et 15 sources de veille. ✅
 - **Phase 2** : `cyber lint` et `cyber veille`, premier digest.
-- **Phase 3** : branche défensive dans la roadmap, `cyber refresh` et `cyber index`.
+- **Phase 3** : `cyber refresh` et `cyber index`, premières entrées défensives (`detection`, `reponse-incident`, `durcissement`) et offensives (`offensif`).
 - **Plus tard** : choisir l'usage IA (serveur MCP en Go ou RAG).
