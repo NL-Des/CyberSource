@@ -5,6 +5,7 @@ domaines: [veille]
 langue: fr
 source: communautaire
 verifie_le: {{date:YYYY-MM-DD}}
+periode: 
 ---
 
 ## Alertes et vulnérabilités
@@ -12,5 +13,7 @@ verifie_le: {{date:YYYY-MM-DD}}
 ## Réglementation et gouvernance
 
 ## Défensif
+
+## Actualités
 
 ## À approfondir

@@ -61,6 +61,7 @@ verifie_le: 2026-11-10
 | `depot` | non | `proprietaire/nom` pour un dépôt GitHub (sert à `cyber refresh`) |
 | `derniere_maj` | **script** | rempli par `cyber refresh`, ne pas saisir à la main |
 | `version` | **script** | rempli par `cyber refresh`, ne pas saisir à la main |
+| `periode` | **script** | digest uniquement, rempli par script (`cyber veille`) : `AAAA-MM-JJ → AAAA-MM-JJ` |
 
 ### Types
 `guide` · `referentiel` (norme, réglementation, cadre, méthode) · `outil` (logiciel) · `depot` (dépôt GitHub) · `statut` (page d'état d'un service) · `digest` (synthèse de veille hebdomadaire)
@@ -102,11 +103,28 @@ Construit par étapes, sous un seul binaire `cyber` :
 | 4 | `cyber refresh` | met à jour `derniere_maj` et `version` |
 | 5 | `cyber index` | génère `index.json` pour un usage IA (RAG, MCP) |
 
-Bibliothèques pressenties : `gopkg.in/yaml.v3`, `github.com/mmcdole/gofeed`.
+Dépendances externes : `gopkg.in/yaml.v3`, `github.com/mmcdole/gofeed`.
+
+## Utilisation des outils
+Toutes les commandes se lancent depuis `tools/`. La racine du dépôt est trouvée automatiquement (premier dossier parent qui contient `architecture.md`) ; `--root <chemin>` permet d'en viser une autre.
+
+```bash
+cd tools
+go run ./cmd/cyber lint                       # valide toutes les entrées ; code de sortie 1 en cas d'erreur
+go run ./cmd/cyber veille                     # digest de la dernière semaine ISO complète
+go run ./cmd/cyber veille --semaine 2026-S45  # digest d'une semaine précise
+go run ./cmd/cyber veille --dry-run           # affiche le digest sans écrire de fichier
+go run ./cmd/cyber veille --force             # écrase un digest existant (attention aux annotations manuelles)
+go vet ./... && go test ./...                 # vérifications et tests (sans réseau)
+```
+
+- `cyber lint` écrit une ligne par problème (`chemin: erreur: …` ou `chemin: avertissement: …`), puis le résumé `N entrées, E erreurs, A avertissements`. Un champ inconnu n'est qu'un avertissement.
+- `cyber veille` classe chaque source dans la première section correspondant à ses domaines (Alertes et vulnérabilités, Réglementation et gouvernance, Défensif, Actualités). Une source injoignable n'empêche pas la génération du digest : elle apparaît dans « Sources en échec ». Certains flux ne gardent que quelques jours d'historique : mieux vaut lancer la commande en début de semaine.
+- Les valeurs autorisées sont codées dans `tools/internal/schema`. Un test échoue si elles divergent des tableaux *Types*, *Domaines* et *Champs* ci-dessus : après un ajout ici, il faut mettre à jour le code.
 
 ## Feuille de route
 - **Phase 0 — conception** : README, conventions, arborescence, templates. ✅
 - **Phase 1 — contenu amorce** : premières entrées (gouvernance, hygiène, vulnérabilités) et 15 sources de veille. ✅
-- **Phase 2** : `cyber lint` et `cyber veille`, premier digest.
+- **Phase 2** : `cyber lint` et `cyber veille`, premier digest. ✅
 - **Phase 3** : `cyber refresh` et `cyber index`, premières entrées défensives (`detection`, `reponse-incident`, `durcissement`) et offensives (`offensif`).
 - **Plus tard** : choisir l'usage IA (serveur MCP en Go ou RAG).

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Second flux RSS</title>
+  <link>https://autre.example/</link>
+  <description>Test</description>
+  <item>
+    <title>Doublon d'un élément du premier flux</title>
+    <link>https://rss.example/partage</link>
+    <pubDate>Wed, 04 Nov 2026 11:00:00 +0100</pubDate>
+  </item>
+  <item>
+    <title>Élément propre au second flux</title>
+    <link>https://autre.example/unique</link>
+    <pubDate>Thu, 05 Nov 2026 08:00:00 +0100</pubDate>
+  </item>
+</channel>
+</rss>

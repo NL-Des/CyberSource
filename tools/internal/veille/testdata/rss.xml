@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Flux RSS de test</title>
+  <link>https://rss.example/</link>
+  <description>Test</description>
+  <item>
+    <title>Dimanche soir, encore dans la semaine</title>
+    <link>https://rss.example/dimanche</link>
+    <pubDate>Sun, 08 Nov 2026 22:30:00 +0000</pubDate>
+  </item>
+  <item>
+    <title>Lundi 00:30 heure de Paris</title>
+    <link>https://rss.example/lundi</link>
+    <pubDate>Sun, 01 Nov 2026 23:30:00 +0000</pubDate>
+  </item>
+  <item>
+    <title>Mercredi, avec [crochets] &amp;amp; &lt;b&gt;</title>
+    <link>https://rss.example/partage</link>
+    <pubDate>Wed, 04 Nov 2026 10:00:00 +0100</pubDate>
+  </item>
+  <item>
+    <title>Trop tard : lundi suivant 00:30 à Paris</title>
+    <link>https://rss.example/trop-tard</link>
+    <pubDate>Sun, 08 Nov 2026 23:30:00 +0000</pubDate>
+  </item>
+  <item>
+    <title>Trop tôt : dimanche précédent 23:30 à Paris</title>
+    <link>https://rss.example/trop-tot</link>
+    <pubDate>Sun, 01 Nov 2026 22:30:00 +0000</pubDate>
+  </item>
+  <item>
+    <title>Sans date</title>
+    <link>https://rss.example/sans-date</link>
+  </item>
+</channel>
+</rss>
