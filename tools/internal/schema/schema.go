@@ -15,7 +15,7 @@ var Types = []string{"guide", "referentiel", "outil", "depot", "statut", "digest
 var Domains = []string{
 	"gouvernance", "conformite", "hygiene", "reseau", "systeme", "crypto",
 	"identite", "web", "cloud", "detection", "reponse-incident",
-	"durcissement", "vulnerabilites", "offensif", "veille",
+	"durcissement", "vulnerabilites", "offensif", "osint", "reverse", "veille",
 }
 
 // Languages : valeurs autorisées du champ `langue`.

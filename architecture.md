@@ -83,6 +83,8 @@ verifie_le: 2026-11-10
 | `durcissement` | configuration sécurisée, benchmarks CIS, guides ANSSI |
 | `vulnerabilites` | CVE, gestion des correctifs, scoring |
 | `offensif` | techniques d'attaque (documentation uniquement) |
+| `osint` | renseignement en sources ouvertes : personnes, sites, infrastructures, certificats |
+| `reverse` | rétro-ingénierie, analyse de binaires et de logiciels malveillants |
 | `veille` | actualité, alertes |
 
 Pour ajouter un domaine, on le déclare d'abord dans ce tableau : `cyber lint` refusera les valeurs inconnues.
