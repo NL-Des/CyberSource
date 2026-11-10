@@ -1,0 +1,115 @@
+filters:
+  or:
+    - file.inFolder("10-referentiels")
+    - file.inFolder("20-guides")
+    - file.inFolder("30-outils")
+    - file.inFolder("40-depots")
+    - file.inFolder("50-statuts")
+formulas:
+  entree: file.asLink(titre)
+properties:
+  formula.entree:
+    displayName: Entrée
+  organisme:
+    displayName: Organisme
+  domaines:
+    displayName: Domaines
+  langue:
+    displayName: Langue
+  source:
+    displayName: Source
+  lien:
+    displayName: Lien
+  version:
+    displayName: Version
+  derniere_maj:
+    displayName: Dernière MàJ
+  depot:
+    displayName: Dépôt
+views:
+  - type: table
+    name: Tout
+    groupBy:
+      property: type
+      direction: ASC
+    order:
+      - formula.entree
+      - organisme
+      - domaines
+      - source
+      - langue
+    sort:
+      - property: formula.entree
+        direction: ASC
+  - type: table
+    name: Référentiels
+    filters:
+      and:
+        - type == "referentiel"
+    order:
+      - formula.entree
+      - organisme
+      - domaines
+      - source
+      - langue
+      - lien
+  - type: table
+    name: Guides
+    filters:
+      and:
+        - type == "guide"
+    order:
+      - formula.entree
+      - organisme
+      - domaines
+      - source
+      - langue
+      - lien
+  - type: table
+    name: Outils
+    filters:
+      and:
+        - type == "outil"
+    order:
+      - formula.entree
+      - organisme
+      - domaines
+      - source
+      - version
+      - derniere_maj
+      - lien
+  - type: table
+    name: Dépôts
+    filters:
+      and:
+        - type == "depot"
+    order:
+      - formula.entree
+      - depot
+      - domaines
+      - version
+      - derniere_maj
+      - lien
+  - type: table
+    name: Statuts
+    filters:
+      and:
+        - type == "statut"
+    order:
+      - formula.entree
+      - organisme
+      - lien
+  - type: table
+    name: Sources officielles
+    filters:
+      and:
+        - source == "officielle"
+    groupBy:
+      property: type
+      direction: ASC
+    order:
+      - formula.entree
+      - organisme
+      - domaines
+      - langue
+      - lien

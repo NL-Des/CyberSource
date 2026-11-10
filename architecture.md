@@ -4,6 +4,7 @@
 ```
 CyberSource/
 ├── README.md                     # objectifs, périmètre, navigation
+├── Accueil.md                    # page d'accueil Obsidian (veille, catalogue)
 ├── architecture.md               # ce fichier : conventions, schéma, taxonomie
 ├── CLAUDE.md                     # index pour les IA
 ├── how_to_install_and_launch.md  # installation d'Obsidian
@@ -16,6 +17,7 @@ CyberSource/
 │   ├── sources.md                # flux RSS/Atom/JSON suivis
 │   └── digests/                  # type digest : un digest par semaine, AAAA-Sxx.md
 ├── _templates/                   # modèles Obsidian
+├── _vues/                        # vues Obsidian Bases (.base) : catalogue, veille
 ├── _cache/                       # copies locales de PDF (ignoré par git)
 └── tools/                        # code Go
 ```
@@ -24,6 +26,12 @@ CyberSource/
 - **Le dossier correspond au type** : une entrée de `type: guide` va dans `20-guides/`, etc. `cyber lint` vérifie cette correspondance.
 - **La thématique est portée uniquement par les tags `domaines`** : on filtre par domaine (Dataview, recherche, scripts), jamais par dossier.
 - Le nom de l'organisme ou de l'éditeur va dans le champ `organisme`.
+
+## Interface Obsidian
+- `Accueil.md` est la page d'entrée. Elle contient le dernier digest (Dataview) et le catalogue.
+- `_vues/catalogue.base` propose une vue par type et une vue « Sources officielles ». On filtre par domaine avec le filtre de Bases sur `domaines`.
+- La mise en forme vient du thème Minimal et du snippet `.obsidian/snippets/cybersource.css`. `tools/` et `_cache/` sont exclus de la recherche.
+- `cyber lint` ne lit que les dossiers numérotés : l'interface n'est pas une entrée et n'a pas de frontmatter.
 
 ## Nommage des fichiers
 - `kebab-case`, sans accents ni espaces : `guide-hygiene-anssi.md`, `iso-27001.md`.

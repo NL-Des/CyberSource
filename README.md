@@ -13,6 +13,8 @@ Base de connaissances personnelle et privée sur la cybersécurité, consultée 
 3. **Offensif** : documentation des techniques d'attaque (MITRE ATT&CK, OWASP), sans usage pratique.
 
 ## Navigation
+Dans Obsidian, commencer par **[Accueil.md](Accueil.md)** (signet épinglé) : dernier digest et catalogue filtrable.
+
 Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La thématique (gouvernance, défensif, offensif…) passe par les tags `domaines`.
 
 | Dossier | Contenu |

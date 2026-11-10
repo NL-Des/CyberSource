@@ -1,0 +1,20 @@
+filters:
+  and:
+    - file.inFolder("60-veille/digests")
+    - type == "digest"
+formulas:
+  digest: file.asLink(titre)
+properties:
+  formula.digest:
+    displayName: Digest
+  periode:
+    displayName: Période
+views:
+  - type: table
+    name: Digests
+    order:
+      - formula.digest
+      - periode
+    sort:
+      - property: file.name
+        direction: DESC

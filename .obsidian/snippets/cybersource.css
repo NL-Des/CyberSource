@@ -1,0 +1,24 @@
+/* CyberSource : ajustements sobres, en complément du thème Minimal */
+
+/* Titres discrets */
+.markdown-rendered h1 { font-weight: 600; letter-spacing: -0.01em; }
+.markdown-rendered h2 {
+  font-size: 0.95em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding-bottom: 0.3em;
+  margin-top: 2em;
+}
+
+/* Tableaux Bases plus compacts */
+.bases-view { font-size: 0.92em; }
+
+/* Listes de propriétés (domaines) en pastilles neutres */
+.multi-select-pill {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+}
