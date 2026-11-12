@@ -1,5 +1,5 @@
 ---
-titre: État de Google Cloud
+titre: Google Cloud Service Health
 type: statut
 organisme: Google
 lien: https://status.cloud.google.com/

@@ -81,3 +81,15 @@ func TestCatalogue(t *testing.T) {
 		t.Error("catalogue non déterministe")
 	}
 }
+
+func TestSortByTitle(t *testing.T) {
+	list := []Entry{{Titre: "Zeta"}, {Titre: "État"}, {Titre: "alpha"}, {Titre: "Fox"}}
+	sortByTitle(list)
+	var got []string
+	for _, e := range list {
+		got = append(got, e.Titre)
+	}
+	if want := "alpha,État,Fox,Zeta"; strings.Join(got, ",") != want {
+		t.Errorf("ordre %v ; attendu %s", got, want)
+	}
+}

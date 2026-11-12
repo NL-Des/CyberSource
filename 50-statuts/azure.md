@@ -1,5 +1,5 @@
 ---
-titre: État d'Azure
+titre: Azure Status
 type: statut
 organisme: Microsoft
 lien: https://azure.status.microsoft/

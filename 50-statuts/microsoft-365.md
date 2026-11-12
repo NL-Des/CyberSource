@@ -1,5 +1,5 @@
 ---
-titre: État des services Microsoft 365
+titre: Microsoft 365 Status
 type: statut
 organisme: Microsoft
 lien: https://status.cloud.microsoft/

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"cybersource/tools/internal/schema"
+	"cybersource/tools/internal/textes"
 )
 
 // CatalogueFile est le catalogue Markdown produit à la racine du dépôt,
@@ -91,9 +92,11 @@ func Catalogue(entries []Entry) []byte {
 	return []byte(b.String())
 }
 
+// sortByTitle trie par titre, sans casse ni accents : « État » se range
+// avec les « E », pas après « Z ».
 func sortByTitle(list []Entry) {
 	sort.SliceStable(list, func(i, j int) bool {
-		return strings.ToLower(list[i].Titre) < strings.ToLower(list[j].Titre)
+		return textes.Fold(list[i].Titre) < textes.Fold(list[j].Titre)
 	})
 }
 

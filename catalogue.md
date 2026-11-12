@@ -29,8 +29,8 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 | [NIST SP 800-63-4 — Digital Identity Guidelines](10-referentiels/nist-sp-800-63-4.md) | NIST | identite | ✅ officielle | en |
 | [OWASP Application Security Verification Standard (ASVS)](10-referentiels/owasp-asvs.md) | OWASP | web | ✅ officielle | en |
 | [OWASP Top 10](10-referentiels/owasp-top-10.md) | OWASP | web, vulnerabilites | ✅ officielle | en |
-| [RGPD — Règlement général sur la protection des données](10-referentiels/rgpd.md) | CNIL | conformite | ✅ officielle | fr |
 | [Règlement DORA](10-referentiels/dora.md) | Union européenne | conformite, gouvernance | ✅ officielle | fr |
+| [RGPD — Règlement général sur la protection des données](10-referentiels/rgpd.md) | CNIL | conformite | ✅ officielle | fr |
 
 ## Guides
 
@@ -85,12 +85,12 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 | Titre | Organisme | Domaines | Source | Langue |
 |---|---|---|---|---|
 | [AWS Health Dashboard](50-statuts/aws.md) | Amazon Web Services | cloud | ✅ officielle | en |
+| [Azure Status](50-statuts/azure.md) | Microsoft | cloud | ✅ officielle | en |
 | [Cloudflare Status](50-statuts/cloudflare.md) | Cloudflare | cloud | ✅ officielle | en |
 | [GitHub Status](50-statuts/github.md) | GitHub | cloud | ✅ officielle | en |
-| [État d'Azure](50-statuts/azure.md) | Microsoft | cloud | ✅ officielle | en |
-| [État de Google Cloud](50-statuts/google-cloud.md) | Google | cloud | ✅ officielle | en |
-| [État des services Microsoft 365](50-statuts/microsoft-365.md) | Microsoft | cloud | ✅ officielle | en |
-| [État des services OVHcloud](50-statuts/ovhcloud.md) | OVHcloud | cloud | ✅ officielle | en |
+| [Google Cloud Service Health](50-statuts/google-cloud.md) | Google | cloud | ✅ officielle | en |
+| [Microsoft 365 Status](50-statuts/microsoft-365.md) | Microsoft | cloud | ✅ officielle | en |
+| [OVHcloud Status](50-statuts/ovhcloud.md) | OVHcloud | cloud | ✅ officielle | en |
 
 ## Par domaine
 
@@ -113,8 +113,8 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 - [Guide de la sécurité des données personnelles (édition 2024)](20-guides/guide-securite-donnees-personnelles-cnil.md) (guide)
 - [Guide RGPD du développeur](20-guides/guide-rgpd-developpeur-cnil.md) (guide)
 - [ISO/IEC 27001](10-referentiels/iso-27001.md) (referentiel)
-- [RGPD — Règlement général sur la protection des données](10-referentiels/rgpd.md) (referentiel)
 - [Règlement DORA](10-referentiels/dora.md) (referentiel)
+- [RGPD — Règlement général sur la protection des données](10-referentiels/rgpd.md) (referentiel)
 
 ### hygiene
 
@@ -167,12 +167,12 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 ### cloud
 
 - [AWS Health Dashboard](50-statuts/aws.md) (statut)
+- [Azure Status](50-statuts/azure.md) (statut)
 - [Cloudflare Status](50-statuts/cloudflare.md) (statut)
 - [GitHub Status](50-statuts/github.md) (statut)
-- [État d'Azure](50-statuts/azure.md) (statut)
-- [État de Google Cloud](50-statuts/google-cloud.md) (statut)
-- [État des services Microsoft 365](50-statuts/microsoft-365.md) (statut)
-- [État des services OVHcloud](50-statuts/ovhcloud.md) (statut)
+- [Google Cloud Service Health](50-statuts/google-cloud.md) (statut)
+- [Microsoft 365 Status](50-statuts/microsoft-365.md) (statut)
+- [OVHcloud Status](50-statuts/ovhcloud.md) (statut)
 
 ### detection
 

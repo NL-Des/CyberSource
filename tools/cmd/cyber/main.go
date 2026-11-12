@@ -79,7 +79,7 @@ func resolveRoot(flagRoot string) (string, error) {
 func runLint(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("lint", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	root := fs.String("root", "", "racine du dépôt (par défaut : dossier parent qui contient architecture.md)")
+	root := fs.String("root", "", rootHelp)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -103,7 +103,7 @@ func runLint(args []string, stdout, stderr io.Writer) int {
 func runVeille(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("veille", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	root := fs.String("root", "", "racine du dépôt (par défaut : dossier parent qui contient architecture.md)")
+	root := fs.String("root", "", rootHelp)
 	week := fs.String("semaine", "", "semaine ISO AAAA-Sxx (par défaut : dernière semaine complète)")
 	force := fs.Bool("force", false, "écraser le digest s'il existe déjà")
 	dryRun := fs.Bool("dry-run", false, "afficher le digest sur la sortie standard sans écrire de fichier")

@@ -1,6 +1,6 @@
 // Package schema regroupe les valeurs autorisées définies dans architecture.md.
 // Elles sont codées en dur ; un test vérifie qu'elles restent synchronisées
-// avec les tableaux Types et Domaines d'architecture.md.
+// avec les tableaux Types, Domaines et Champs d'architecture.md.
 package schema
 
 import (

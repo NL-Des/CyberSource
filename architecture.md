@@ -25,7 +25,7 @@ CyberSource/
 ## Rangement
 - **Le dossier correspond au type** : une entrée de `type: guide` va dans `20-guides/`, etc. `cyber lint` vérifie cette correspondance.
 - **La thématique est portée uniquement par les tags `domaines`** : on filtre par domaine (`catalogue.md`, MCP, recherche, scripts), jamais par dossier.
-- Le nom de l'organisme ou de l'éditeur va dans le champ `organisme`.
+- Le champ `organisme` indique l'éditeur de la page pointée par `lien` : pour un texte européen présenté par l'ANSSI ou la CNIL, c'est l'ANSSI ou la CNIL (ex. NIS 2, RGPD) ; pour un lien vers EUR-Lex, c'est l'Union européenne (ex. DORA).
 - **Outil ou dépôt** : un `outil` est un site web qu'on utilise directement dans le navigateur (Have I Been Pwned, CertRadar). Un `depot` est un dépôt GitHub ou un site d'où l'on télécharge un logiciel à installer (Kali Linux, OpenVAS, dirsearch), y compris les collections de connaissances hébergées sur GitHub (Sigma, PayloadsAllTheThings). Si un logiciel a aussi une instance publique utilisable en ligne, c'est un `outil` : `lien` pointe vers l'instance et le champ `depot` indique le dépôt source (ex. Web-Check).
 
 ```mermaid
@@ -131,7 +131,20 @@ Les PDF officiels sont convertis en Markdown pour que le serveur MCP puisse les 
   ---
   ```
 
-- **Corps** : il suit la structure du document. Les chapitres deviennent des titres `##`, les sous-parties `###`. Les recommandations sont reprises mot pour mot, avec leur numéro (R1, R2…), et les tableaux sont convertis en Markdown. On retire la page de garde, le sommaire, les en-têtes, les pieds de page et les numéros de page. Le texte avant le premier titre devient la section « Préambule ».
+- **Corps** : il suit la structure du document. Les chapitres deviennent des titres `##`, les sous-parties `###`. Les recommandations sont reprises mot pour mot, avec leur numéro (R1, R2…), et les tableaux sont convertis en Markdown. On retire la page de garde, le sommaire, les en-têtes, les pieds de page et les numéros de page. Le texte avant le premier titre devient la section « Préambule ». Si le document a déjà son propre préambule ou sa propre introduction, on n'écrit rien avant le premier titre, pour ne pas avoir deux préambules.
+- **Règles de mise en forme** (exemple de référence : [_textes/politique-filtrage-pare-feu-anssi.md](_textes/politique-filtrage-pare-feu-anssi.md)) :
+  - **Titres** : ils gardent leur numéro (`## 3. Titre`, `### 3.1 Titre`, `#### 3.3.1 Titre`). On descend jusqu'à `######` si besoin.
+  - **Recommandations** : chacune a son propre titre, un niveau sous la section qui la contient : `R12`, ou `R12 — Titre` si le PDF lui donne un titre. La ligne suivante donne le texte, en commençant par `R12 : `. Les variantes gardent leur suffixe (`R12-`, `R12+`). Le MCP peut ainsi renvoyer une recommandation seule.
+  - **Mot pour mot** : le texte est repris tel quel, fautes du document original comprises. On recolle seulement les mots coupés en fin de ligne, on développe les ligatures (ﬁ, ﬂ) et on reforme les paragraphes sur une seule ligne.
+  - **Apostrophes** : `’` et `ʼ` sont remplacées par `'`, pour que la recherche fonctionne.
+  - **Notes de bas de page** : notes Markdown `[^n]`, avec la définition à la fin de la section qui les appelle.
+  - **Listes** : les puces deviennent des listes `-`, et les énumérations numérotées des listes `1.`.
+  - **Figures** : à la place de la figure, une ligne `*Figure N – légende*`, avec le texte utile qu'elle contient. Une information seulement graphique, comme une couleur, est remplacée par une indication entre parenthèses.
+  - **Annexes** : on retire la liste récapitulative des recommandations (doublon) et la bibliographie. On garde les acronymes, le glossaire et les autres annexes de contenu.
+  - **Langue** : les documents en anglais (NIST…) restent en anglais. Leurs identifiants (GV.OC-01…) sont conservés tels quels.
+  - **`version_document`** : version et date indiquées dans le PDF, avec la référence officielle si elle existe (ex. `"1.0 (30 mars 2013), DAT-NT-006/ANSSI/SDE/NP"`).
+  - **`pdf`** : URL directe du PDF, trouvée sur la page indiquée par le `lien` de l'entrée. À défaut, on reprend le `lien`.
+- **Contrôle après conversion** : `cyber lint` doit passer sans erreur, et le nombre de recommandations doit être le même dans le PDF et dans le Markdown. `lire_texte` doit renvoyer un sommaire conforme à la table des matières du PDF.
 - **Conversion** : `pdftotext -layout _cache/x.pdf -` fournit le texte brut, que l'IA restructure en Markdown. Aucune commande Go n'est prévue pour cette étape.
 - **Lecture par le MCP** : `lire_texte` sans `section` renvoie le sommaire (numéro, niveau, titre, taille). Avec `section` (numéro ou titre), il renvoie cette section et ses sous-sections. `rechercher` avec `dans_textes: true` renvoie, pour chaque texte, jusqu'à 5 sections qui contiennent tous les mots, avec un extrait. La recherche ignore la casse et les accents.
 
@@ -191,5 +204,5 @@ go vet ./... && go test ./...                 # vérifications et tests (sans r�
 - **Phase 1 — contenu amorce** : premières entrées (gouvernance, hygiène, vulnérabilités) et 15 sources de veille. ✅
 - **Phase 2** : `cyber lint` et `cyber veille`, premier digest. ✅
 - **Phase 3** : `cyber index`, source NVD, serveur MCP `cyber mcp` ; premières entrées défensives (`detection`, `reponse-incident`, `durcissement`), pages de statut. ✅
-- **Phase 4** : suppression de `cyber links` et `cyber refresh` (plus aucun appel à l'API GitHub), textes intégraux des PDF dans `_textes/` lus par le MCP.
-- **Phase 5** : abandon d'Obsidian au profit du Markdown standard ; `catalogue.md` généré par `cyber index` ; diagrammes Mermaid.
+- **Phase 4** : suppression de `cyber links` et `cyber refresh` (plus aucun appel à l'API GitHub), textes intégraux des PDF dans `_textes/` lus par le MCP (outillage ✅, conversion des PDF en cours).
+- **Phase 5** : abandon d'Obsidian au profit du Markdown standard ; `catalogue.md` généré par `cyber index` ; diagrammes Mermaid. ✅

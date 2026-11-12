@@ -1,5 +1,5 @@
 ---
-titre: État des services OVHcloud
+titre: OVHcloud Status
 type: statut
 organisme: OVHcloud
 lien: https://www.status-ovhcloud.com/
