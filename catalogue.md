@@ -45,9 +45,9 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 | [NIST SP 800-61 Rev. 3 — Incident Response Recommendations](20-guides/nist-sp-800-61-r3.md) | NIST | reponse-incident | ✅ officielle | en |
 | [Recommandations de configuration d'un système GNU/Linux](20-guides/recommandations-gnu-linux-anssi.md) | ANSSI | systeme, durcissement | ✅ officielle | fr |
 | [Recommandations de sécurité pour l'architecture d'un système de journalisation](20-guides/recommandations-journalisation-anssi.md) | ANSSI | detection | ✅ officielle | fr |
-| [Recommandations de sécurité relatives à Active Directory](20-guides/recommandations-active-directory-anssi.md) | ANSSI | systeme, durcissement, identite | ✅ officielle | fr |
 | [Recommandations de sécurité relatives à TLS](20-guides/recommandations-tls-anssi.md) | ANSSI | crypto, reseau | ✅ officielle | fr |
 | [Recommandations relatives à l'administration sécurisée des SI](20-guides/recommandations-administration-securisee-anssi.md) | ANSSI | identite, systeme, durcissement | ✅ officielle | fr |
+| [Recommandations relatives à l'administration sécurisée des SI reposant sur Microsoft Active Directory](20-guides/recommandations-active-directory-anssi.md) | ANSSI | systeme, durcissement, identite | ✅ officielle | fr |
 | [Recommandations relatives à l'authentification multifacteur et aux mots de passe](20-guides/recommandations-mfa-mots-de-passe-anssi.md) | ANSSI | identite | ✅ officielle | fr |
 | [Recommandations relatives à l'interconnexion d'un SI à Internet](20-guides/recommandations-interconnexion-internet-anssi.md) | ANSSI | reseau, durcissement | ✅ officielle | fr |
 
@@ -135,8 +135,8 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 - [InternalAllTheThings](40-depots/internal-all-the-things.md) (depot)
 - [Kali Linux](40-depots/kali-linux.md) (depot)
 - [Recommandations de configuration d'un système GNU/Linux](20-guides/recommandations-gnu-linux-anssi.md) (guide)
-- [Recommandations de sécurité relatives à Active Directory](20-guides/recommandations-active-directory-anssi.md) (guide)
 - [Recommandations relatives à l'administration sécurisée des SI](20-guides/recommandations-administration-securisee-anssi.md) (guide)
+- [Recommandations relatives à l'administration sécurisée des SI reposant sur Microsoft Active Directory](20-guides/recommandations-active-directory-anssi.md) (guide)
 
 ### crypto
 
@@ -149,8 +149,8 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 
 - [Have I Been Pwned](30-outils/have-i-been-pwned.md) (outil)
 - [NIST SP 800-63-4 — Digital Identity Guidelines](10-referentiels/nist-sp-800-63-4.md) (referentiel)
-- [Recommandations de sécurité relatives à Active Directory](20-guides/recommandations-active-directory-anssi.md) (guide)
 - [Recommandations relatives à l'administration sécurisée des SI](20-guides/recommandations-administration-securisee-anssi.md) (guide)
+- [Recommandations relatives à l'administration sécurisée des SI reposant sur Microsoft Active Directory](20-guides/recommandations-active-directory-anssi.md) (guide)
 - [Recommandations relatives à l'authentification multifacteur et aux mots de passe](20-guides/recommandations-mfa-mots-de-passe-anssi.md) (guide)
 
 ### web
@@ -195,8 +195,8 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 - [Guide d'hygiène informatique](20-guides/guide-hygiene-informatique-anssi.md) (guide)
 - [MITRE D3FEND](10-referentiels/mitre-d3fend.md) (referentiel)
 - [Recommandations de configuration d'un système GNU/Linux](20-guides/recommandations-gnu-linux-anssi.md) (guide)
-- [Recommandations de sécurité relatives à Active Directory](20-guides/recommandations-active-directory-anssi.md) (guide)
 - [Recommandations relatives à l'administration sécurisée des SI](20-guides/recommandations-administration-securisee-anssi.md) (guide)
+- [Recommandations relatives à l'administration sécurisée des SI reposant sur Microsoft Active Directory](20-guides/recommandations-active-directory-anssi.md) (guide)
 - [Recommandations relatives à l'interconnexion d'un SI à Internet](20-guides/recommandations-interconnexion-internet-anssi.md) (guide)
 
 ### vulnerabilites
