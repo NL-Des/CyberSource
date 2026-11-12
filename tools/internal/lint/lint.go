@@ -1,4 +1,4 @@
-// Package lint valide les entrées selon les conventions d'architecture.md.
+// Package lint valide les entrées selon les conventions de _conventions/.
 package lint
 
 import (
@@ -252,7 +252,7 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 				}
 			}
 			if len(unknown) > 0 {
-				errf("domaine(s) inconnu(s) %q : à déclarer d'abord dans architecture.md", unknown)
+				errf("domaine(s) inconnu(s) %q : à déclarer d'abord dans _conventions/frontmatter.md", unknown)
 			}
 		}
 	}

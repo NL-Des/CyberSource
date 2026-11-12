@@ -1,6 +1,6 @@
-// Package schema regroupe les valeurs autorisées définies dans architecture.md.
+// Package schema regroupe les valeurs autorisées définies dans _conventions/frontmatter.md.
 // Elles sont codées en dur ; un test vérifie qu'elles restent synchronisées
-// avec les tableaux Types, Domaines et Champs d'architecture.md.
+// avec les tableaux Types, Domaines et Champs de _conventions/frontmatter.md.
 package schema
 
 import (
@@ -24,7 +24,7 @@ var Languages = []string{"fr", "en"}
 // Sources : valeurs autorisées du champ `source`.
 var Sources = []string{"officielle", "communautaire", "commerciale"}
 
-// KnownFields : champs du tableau Champs d'architecture.md.
+// KnownFields : champs du tableau Champs de _conventions/frontmatter.md.
 var KnownFields = []string{
 	"titre", "type", "lien", "domaines", "langue", "source", "verifie_le",
 	"organisme", "depot", "periode",

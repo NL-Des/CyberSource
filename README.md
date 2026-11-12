@@ -41,9 +41,10 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 | [60-veille/](60-veille/) | Flux suivis et digests hebdomadaires |
 | [_textes/](_textes/) | Textes intégraux des PDF officiels, en Markdown |
 | [_templates/](_templates/) | Modèles pour créer une entrée |
+| [_conventions/](_conventions/) | Conventions détaillées, un fichier par tâche |
 | [tools/](tools/) | Outillage Go (lint, veille, index, serveur MCP) |
 
-Les conventions (frontmatter, tags, nommage) sont dans [architecture.md](architecture.md).
+Les conventions (frontmatter, tags, nommage, textes intégraux, outillage) sont découpées par tâche dans [_conventions/](_conventions/) ; [architecture.md](architecture.md) en donne l'index.
 
 ## Principes
 - **Un fichier = une entrée**, avec un frontmatter YAML typé.

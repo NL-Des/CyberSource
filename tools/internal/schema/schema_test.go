@@ -39,7 +39,7 @@ func section(t *testing.T, doc, name string) string {
 	t.Helper()
 	start := strings.Index(doc, "\n### "+name+"\n")
 	if start < 0 {
-		t.Fatalf("section %q introuvable dans architecture.md", name)
+		t.Fatalf("section %q introuvable dans _conventions/frontmatter.md", name)
 	}
 	rest := doc[start+len(name)+6:]
 	if end := strings.Index(rest, "\n#"); end >= 0 {
@@ -55,11 +55,11 @@ func sorted(list []string) []string {
 }
 
 // TestSyncArchitecture échoue si les listes codées en dur divergent des
-// tableaux Types et Domaines d'architecture.md.
+// tableaux Types, Domaines et Champs de _conventions/frontmatter.md.
 func TestSyncArchitecture(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "architecture.md"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "_conventions", "frontmatter.md"))
 	if err != nil {
-		t.Fatalf("lecture d'architecture.md : %v", err)
+		t.Fatalf("lecture de _conventions/frontmatter.md : %v", err)
 	}
 	doc := strings.ReplaceAll(string(data), "\r\n", "\n")
 
@@ -71,7 +71,7 @@ func TestSyncArchitecture(t *testing.T) {
 		}
 	}
 	if !slices.Equal(sorted(types), sorted(Types)) {
-		t.Errorf("types divergents :\n architecture.md : %v\n schema          : %v", sorted(types), sorted(Types))
+		t.Errorf("types divergents :\n frontmatter.md  : %v\n schema          : %v", sorted(types), sorted(Types))
 	}
 
 	// Domaines : première colonne du tableau.
@@ -83,7 +83,7 @@ func TestSyncArchitecture(t *testing.T) {
 		}
 	}
 	if !slices.Equal(sorted(domains), sorted(Domains)) {
-		t.Errorf("domaines divergents :\n architecture.md : %v\n schema          : %v", sorted(domains), sorted(Domains))
+		t.Errorf("domaines divergents :\n frontmatter.md  : %v\n schema          : %v", sorted(domains), sorted(Domains))
 	}
 
 	// Champs : première colonne du tableau (contrôle supplémentaire).
@@ -94,6 +94,6 @@ func TestSyncArchitecture(t *testing.T) {
 		}
 	}
 	if !slices.Equal(sorted(fields), sorted(KnownFields)) {
-		t.Errorf("champs divergents :\n architecture.md : %v\n schema          : %v", sorted(fields), sorted(KnownFields))
+		t.Errorf("champs divergents :\n frontmatter.md  : %v\n schema          : %v", sorted(fields), sorted(KnownFields))
 	}
 }
