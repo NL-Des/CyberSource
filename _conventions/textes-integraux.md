@@ -33,6 +33,7 @@ Exemple de référence : [_textes/politique-filtrage-pare-feu-anssi.md](../_text
 - **Recommandations** : chacune a son propre titre, un niveau sous la section qui la contient : `R12`, ou `R12 — Titre` si le PDF lui donne un titre. La ligne suivante donne le texte, en commençant par `R12 : `. Les variantes gardent leur suffixe (`R12-`, `R12+`). Le MCP peut ainsi renvoyer une recommandation seule.
 - **Mot pour mot** : le texte est repris tel quel, fautes du document original comprises. On recolle seulement les mots coupés en fin de ligne, on développe les ligatures (ﬁ, ﬂ) et on reforme les paragraphes sur une seule ligne.
 - **Apostrophes** : `’` et `ʼ` sont remplacées par `'`, pour que la recherche fonctionne.
+- **Exposants** : les puissances aplaties par `pdftotext` (ex. « 104 » pour 10 puissance 4) sont rétablies avec les caractères exposants Unicode (`10⁴`, `2¹³`), et non avec `^`, pour être lues immédiatement comme des exposants.
 - **Notes de bas de page** : notes Markdown `[^n]`, avec la définition à la fin de la section qui les appelle.
 - **Listes** : les puces deviennent des listes `-`, et les énumérations numérotées des listes `1.`.
 - **Figures** : à la place de la figure, une ligne `*Figure N – légende*`, avec le texte utile qu'elle contient. Une information seulement graphique, comme une couleur, est remplacée par une indication entre parenthèses.
