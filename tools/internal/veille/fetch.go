@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/mmcdole/gofeed"
 
+	"cybersource/tools/internal/httpx"
 	"cybersource/tools/internal/sources"
 )
 
@@ -25,7 +25,6 @@ const (
 	Timeout     = 20 * time.Second
 	Concurrency = 4
 	UserAgent   = "CyberSource-veille/0.1"
-	maxBody     = 32 << 20 // 32 Mo
 )
 
 // Item est un élément de flux retenu pour le digest.
@@ -46,6 +45,7 @@ type Result struct {
 type Fetcher struct {
 	Client      *http.Client
 	Concurrency int
+	NVDKey      string // clé d'API NVD facultative (NVD_API_KEY)
 }
 
 // NewFetcher renvoie un Fetcher avec les réglages par défaut.
@@ -75,15 +75,20 @@ func (f *Fetcher) FetchAll(ctx context.Context, srcs []sources.Source, w Week) [
 }
 
 func (f *Fetcher) fetch(ctx context.Context, s sources.Source, w Week) ([]Item, error) {
-	body, err := f.get(ctx, s.URL)
-	if err != nil {
-		return nil, err
-	}
 	var items []Item
-	if s.Format == "json" {
-		items, err = parseKEV(body)
+	var err error
+	if s.Format == "nvd" {
+		items, err = f.fetchNVD(ctx, s.URL, w)
 	} else {
-		items, err = parseFeed(body, s.URL)
+		var body []byte
+		if body, err = f.get(ctx, s.URL, nil); err != nil {
+			return nil, err
+		}
+		if s.Format == "json" {
+			items, err = parseKEV(body)
+		} else {
+			items, err = parseFeed(body, s.URL)
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -99,32 +104,8 @@ func (f *Fetcher) fetch(ctx context.Context, s sources.Source, w Week) ([]Item, 
 
 // get télécharge une URL et renvoie son contenu, avec un message d'erreur
 // lisible en cas d'échec.
-func (f *Fetcher) get(ctx context.Context, rawURL string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", UserAgent)
-	resp, err := f.Client.Do(req)
-	if err != nil {
-		var uerr *url.Error
-		if errors.As(err, &uerr) {
-			if uerr.Timeout() {
-				return nil, fmt.Errorf("délai dépassé (%s)", f.Client.Timeout)
-			}
-			return nil, uerr.Err
-		}
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, fmt.Errorf("HTTP %s", resp.Status)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
-	if err != nil {
-		return nil, fmt.Errorf("lecture de la réponse : %v", err)
-	}
-	return data, nil
+func (f *Fetcher) get(ctx context.Context, rawURL string, header map[string]string) ([]byte, error) {
+	return httpx.Get(ctx, f.Client, rawURL, UserAgent, header)
 }
 
 // parseFeed analyse un flux RSS ou Atom. Date : publication, à défaut mise à

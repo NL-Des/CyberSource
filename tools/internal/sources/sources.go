@@ -14,7 +14,7 @@ import (
 )
 
 // Formats : formats de flux acceptés.
-var Formats = []string{"rss", "atom", "json"}
+var Formats = []string{"rss", "atom", "json", "nvd"}
 
 // header : colonnes attendues, dans l'ordre.
 var header = []string{"Nom", "Organisme", "Flux", "Format", "Langue", "Domaines"}

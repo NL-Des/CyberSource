@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cybersource": {
+      "command": "go",
+      "args": ["-C", "tools", "run", "./cmd/cyber", "mcp"]
+    }
+  }
+}
