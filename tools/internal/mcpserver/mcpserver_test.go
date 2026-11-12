@@ -71,7 +71,7 @@ func TestProtocol(t *testing.T) {
 	defer cs.Close()
 
 	tools, err := cs.ListTools(ctx, nil)
-	if err != nil || len(tools.Tools) != 3 {
+	if err != nil || len(tools.Tools) != 4 {
 		t.Fatalf("outils : %v, %v", tools, err)
 	}
 
@@ -85,8 +85,80 @@ func TestProtocol(t *testing.T) {
 		t.Errorf("rechercher : %s, %v", data, err)
 	}
 
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "lire_texte", Arguments: map[string]any{"chemin": "10-referentiels/valide.md", "section": "1"}})
+	if err != nil || res.IsError {
+		t.Fatalf("lire_texte : %+v, %v", res, err)
+	}
+	var to TexteOutput
+	data, _ = json.Marshal(res.StructuredContent)
+	if err := json.Unmarshal(data, &to); err != nil || to.Contenu != "Texte." {
+		t.Errorf("lire_texte : %s, %v", data, err)
+	}
+
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "lire_entree", Arguments: map[string]any{"chemin": "absent.md"}})
 	if err != nil || !res.IsError {
 		t.Errorf("lire_entree sur un chemin absent : erreur d'outil attendue (%+v, %v)", res, err)
+	}
+}
+
+func TestTextes(t *testing.T) {
+	// texte_integral est renseigné quand _textes/<même nom> existe.
+	e, err := Read(root, "10-referentiels/valide.md")
+	if err != nil || e.TexteIntegral != "_textes/valide.md" {
+		t.Errorf("texte_integral : %q, %v", e.TexteIntegral, err)
+	}
+
+	// Sommaire, par le chemin du texte ou celui de l'entrée.
+	for _, c := range []string{"_textes/valide.md", "10-referentiels/valide.md"} {
+		out, err := ReadTexte(root, TexteInput{Chemin: c})
+		if err != nil || len(out.Sommaire) != 1 || out.Sommaire[0].Titre != "Titre" || out.Contenu != "" {
+			t.Errorf("sommaire de %s : %+v, %v", c, out, err)
+		}
+	}
+	// Section par titre.
+	out, err := ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Section: "titre"})
+	if err != nil || out.Section == nil || out.Contenu != "Texte." || out.Sommaire != nil {
+		t.Errorf("section : %+v, %v", out, err)
+	}
+	for _, in := range []TexteInput{
+		{Chemin: "20-guides/type-incoherent.md"},     // entrée sans texte
+		{Chemin: "_textes/../architecture.md"},       // hors de _textes
+		{Chemin: "_textes/valide.md", Section: "99"}, // section absente
+	} {
+		if _, err := ReadTexte(root, in); err == nil {
+			t.Errorf("ReadTexte(%+v) : erreur attendue", in)
+		}
+	}
+
+	// Recherche dans les textes : seulement avec dans_textes, et filtrée par l'entrée.
+	r, err := Search(root, Query{Texte: "TEXTE", DansTextes: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, tr := range r.Textes {
+		if tr.Entree == "10-referentiels/absent.md" {
+			t.Errorf("texte rattaché à une entrée absente renvoyé : %+v", tr)
+		}
+		if tr.Chemin == "_textes/valide.md" && len(tr.Sections) == 1 && tr.Sections[0].Extrait != "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("dans_textes : _textes/valide.md absent : %+v", r.Textes)
+	}
+	if r, _ := Search(root, Query{Texte: "texte"}); r.Textes != nil {
+		t.Errorf("sans dans_textes : %+v", r.Textes)
+	}
+	if r, _ := Search(root, Query{Texte: "texte", DansTextes: true, Type: "guide"}); len(r.Textes) != 0 {
+		t.Errorf("le filtre de type doit s'appliquer à l'entrée du texte : %+v", r.Textes)
+	}
+}
+
+func TestSearchAccents(t *testing.T) {
+	// « Corps. » est trouvé avec des accents ou des majuscules dans la requête.
+	r, _ := Search(root, Query{Texte: "CÔRPS", Type: "referentiel"})
+	if r.Total == 0 {
+		t.Error("recherche insensible aux accents : aucun résultat")
 	}
 }

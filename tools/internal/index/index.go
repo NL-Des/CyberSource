@@ -13,6 +13,7 @@ import (
 
 	"cybersource/tools/internal/frontmatter"
 	"cybersource/tools/internal/repo"
+	"cybersource/tools/internal/textes"
 )
 
 // File est le nom du fichier produit, à la racine du dépôt.
@@ -20,20 +21,20 @@ const File = "index.json"
 
 // Entry est une entrée du dépôt.
 type Entry struct {
-	Chemin      string   `json:"chemin"`
-	Titre       string   `json:"titre"`
-	Type        string   `json:"type"`
-	Organisme   string   `json:"organisme,omitempty"`
-	Lien        string   `json:"lien,omitempty"`
-	Depot       string   `json:"depot,omitempty"`
-	Domaines    []string `json:"domaines"`
-	Langue      string   `json:"langue,omitempty"`
-	Source      string   `json:"source,omitempty"`
-	VerifieLe   string   `json:"verifie_le,omitempty"`
-	DerniereMaj string   `json:"derniere_maj,omitempty"`
-	Version     string   `json:"version,omitempty"`
-	Periode     string   `json:"periode,omitempty"`
-	Texte       string   `json:"texte"`
+	Chemin    string   `json:"chemin"`
+	Titre     string   `json:"titre"`
+	Type      string   `json:"type"`
+	Organisme string   `json:"organisme,omitempty"`
+	Lien      string   `json:"lien,omitempty"`
+	Depot     string   `json:"depot,omitempty"`
+	Domaines  []string `json:"domaines"`
+	Langue    string   `json:"langue,omitempty"`
+	Source    string   `json:"source,omitempty"`
+	VerifieLe string   `json:"verifie_le,omitempty"`
+	Periode   string   `json:"periode,omitempty"`
+	Texte     string   `json:"texte"`
+	// TexteIntegral est le chemin du texte intégral (`_textes/`), s'il existe.
+	TexteIntegral string `json:"texte_integral,omitempty"`
 }
 
 // Index est le contenu de index.json.
@@ -65,6 +66,7 @@ func Load(root string, withDigests bool) ([]Entry, error) {
 		}
 		e, ok := Parse(p, string(data))
 		if ok {
+			e.TexteIntegral = textes.ForEntry(root, p)
 			out = append(out, e)
 		}
 	}
@@ -83,20 +85,18 @@ func Parse(p, content string) (Entry, bool) {
 	}
 	s := func(k string) string { v, _ := fm.Scalar(k); return strings.TrimSpace(v) }
 	e := Entry{
-		Chemin:      p,
-		Titre:       s("titre"),
-		Type:        s("type"),
-		Organisme:   s("organisme"),
-		Lien:        s("lien"),
-		Depot:       s("depot"),
-		Langue:      s("langue"),
-		Source:      s("source"),
-		VerifieLe:   s("verifie_le"),
-		DerniereMaj: s("derniere_maj"),
-		Version:     s("version"),
-		Periode:     s("periode"),
-		Texte:       strings.TrimSpace(body),
-		Domaines:    []string{},
+		Chemin:    p,
+		Titre:     s("titre"),
+		Type:      s("type"),
+		Organisme: s("organisme"),
+		Lien:      s("lien"),
+		Depot:     s("depot"),
+		Langue:    s("langue"),
+		Source:    s("source"),
+		VerifieLe: s("verifie_le"),
+		Periode:   s("periode"),
+		Texte:     strings.TrimSpace(body),
+		Domaines:  []string{},
 	}
 	if n := fm.Get("domaines"); n != nil && n.Kind == yaml.SequenceNode {
 		for _, d := range n.Content {

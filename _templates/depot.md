@@ -7,7 +7,5 @@ depot:
 domaines: []
 langue: en
 source: communautaire
-verifie_le: {{date:YYYY-MM-DD}}
-derniere_maj: 
-version: 
+verifie_le: AAAA-MM-JJ
 ---

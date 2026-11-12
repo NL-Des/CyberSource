@@ -27,7 +27,7 @@ var Sources = []string{"officielle", "communautaire", "commerciale"}
 // KnownFields : champs du tableau Champs d'architecture.md.
 var KnownFields = []string{
 	"titre", "type", "lien", "domaines", "langue", "source", "verifie_le",
-	"organisme", "depot", "derniere_maj", "version", "periode",
+	"organisme", "depot", "periode",
 }
 
 // RequiredFields : champs obligatoires pour toutes les entrées.

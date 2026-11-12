@@ -98,3 +98,52 @@ func TestIssuesSorted(t *testing.T) {
 		t.Error("les problèmes ne sont pas triés par chemin")
 	}
 }
+
+func TestCheckTextes(t *testing.T) {
+	res, err := Check("testdata/repo", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Textes != 3 {
+		t.Errorf("Textes = %d, attendu 3", res.Textes)
+	}
+	byPath := map[string][]Issue{}
+	for _, i := range res.Issues {
+		byPath[i.Path] = append(byPath[i.Path], i)
+	}
+	if got := byPath["_textes/valide.md"]; len(got) != 0 {
+		t.Errorf("valide.md : %v", got)
+	}
+	tests := map[string][]want{
+		"_textes/orphelin.md": {
+			{Error, "aucune entrée à ce chemin"},
+			{Error, "`pdf` invalide"},
+			{Error, "`converti_le` 2099-01-01 est dans le futur"},
+			{Warning, "champ inconnu : `note`"},
+		},
+		"_textes/mauvais-nom.md": {{Error, "doit porter le nom de son entrée"}},
+	}
+	for p, ws := range tests {
+		got := byPath[p]
+		if len(got) != len(ws) {
+			t.Errorf("%s : %d problème(s), attendu %d : %v", p, len(got), len(ws), got)
+		}
+		for _, w := range ws {
+			found := false
+			for _, g := range got {
+				if g.Severity == w.sev && strings.Contains(g.Message, w.frag) {
+					found = true
+				}
+			}
+			if !found {
+				t.Errorf("%s : problème attendu absent : %s %q ; obtenu %v", p, w.sev, w.frag, got)
+			}
+		}
+	}
+
+	var buf bytes.Buffer
+	res.Print(&buf)
+	if !strings.Contains(buf.String(), ", 3 textes intégraux, ") {
+		t.Errorf("résumé sans les textes :\n%s", buf.String())
+	}
+}

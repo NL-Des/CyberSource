@@ -6,6 +6,7 @@ package mcpserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,10 +15,11 @@ import (
 
 	"cybersource/tools/internal/index"
 	"cybersource/tools/internal/repo"
+	"cybersource/tools/internal/textes"
 )
 
 // Version du serveur annoncée aux clients.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // Query regroupe les filtres de recherche ; un filtre vide est ignoré.
 type Query struct {
@@ -26,6 +28,8 @@ type Query struct {
 	Type     string   `json:"type,omitempty" jsonschema:"guide, referentiel, outil, depot, statut ou digest"`
 	Source   string   `json:"source,omitempty" jsonschema:"officielle, communautaire ou commerciale"`
 	Langue   string   `json:"langue,omitempty" jsonschema:"fr ou en"`
+	// DansTextes étend la recherche aux textes intégraux (`_textes/`).
+	DansTextes bool `json:"dans_textes,omitempty" jsonschema:"chercher aussi les mots dans les textes intégraux des guides (PDF convertis) ; renvoie les sections concernées avec un extrait, à lire ensuite avec lire_texte"`
 }
 
 // Summary est le résumé d'une entrée renvoyé par la recherche.
@@ -38,12 +42,24 @@ type Summary struct {
 	Domaines  []string `json:"domaines"`
 	Source    string   `json:"source,omitempty"`
 	Langue    string   `json:"langue,omitempty"`
+	// TexteIntegral est le chemin du texte intégral, s'il existe.
+	TexteIntegral string `json:"texte_integral,omitempty"`
+}
+
+// TexteResult regroupe les sections d'un texte intégral qui correspondent
+// à la recherche.
+type TexteResult struct {
+	Chemin   string         `json:"chemin"`
+	Entree   string         `json:"entree"`
+	Sections []textes.Match `json:"sections"`
 }
 
 // SearchResult est la sortie de l'outil `rechercher`.
 type SearchResult struct {
 	Total     int       `json:"total"`
 	Resultats []Summary `json:"resultats"`
+	// Textes n'est rempli qu'avec dans_textes et un texte à chercher.
+	Textes []TexteResult `json:"textes,omitempty"`
 }
 
 // Search renvoie les entrées (hors digests, sauf si type=digest) qui
@@ -53,8 +69,9 @@ func Search(root string, q Query) (SearchResult, error) {
 	if err != nil {
 		return SearchResult{}, err
 	}
-	words := strings.Fields(strings.ToLower(q.Texte))
+	words := strings.Fields(textes.Fold(q.Texte))
 	res := SearchResult{Resultats: []Summary{}}
+	eligible := map[string]bool{} // entrées qui passent les filtres hors texte
 	for _, e := range entries {
 		if q.Type == "" && e.Type == "digest" ||
 			q.Type != "" && e.Type != q.Type ||
@@ -65,16 +82,33 @@ func Search(root string, q Query) (SearchResult, error) {
 		if len(q.Domaines) > 0 && !slices.ContainsFunc(q.Domaines, func(d string) bool { return slices.Contains(e.Domaines, d) }) {
 			continue
 		}
-		hay := strings.ToLower(strings.Join([]string{e.Titre, e.Organisme, e.Chemin, e.Texte}, "\n"))
+		eligible[e.Chemin] = true
+		hay := textes.Fold(strings.Join([]string{e.Titre, e.Organisme, e.Chemin, e.Texte}, "\n"))
 		if !allIn(words, hay) {
 			continue
 		}
 		res.Resultats = append(res.Resultats, Summary{
 			Chemin: e.Chemin, Titre: e.Titre, Type: e.Type, Organisme: e.Organisme,
 			Lien: e.Lien, Domaines: e.Domaines, Source: e.Source, Langue: e.Langue,
+			TexteIntegral: e.TexteIntegral,
 		})
 	}
 	res.Total = len(res.Resultats)
+
+	if q.DansTextes && len(words) > 0 {
+		txs, err := textes.Load(root)
+		if err != nil {
+			return SearchResult{}, err
+		}
+		for _, t := range txs {
+			if !eligible[t.Entree] {
+				continue
+			}
+			if m := t.Find(words); len(m) > 0 {
+				res.Textes = append(res.Textes, TexteResult{Chemin: t.Chemin, Entree: t.Entree, Sections: m})
+			}
+		}
+	}
 	return res, nil
 }
 
@@ -111,6 +145,52 @@ func Read(root, chemin string) (index.Entry, error) {
 	return index.Entry{}, ErrNotFound
 }
 
+// TexteInput est l'entrée de l'outil `lire_texte`.
+type TexteInput struct {
+	Chemin  string `json:"chemin" jsonschema:"chemin du texte intégral (_textes/x.md) ou de son entrée (ex. 20-guides/recommandations-tls-anssi.md)"`
+	Section string `json:"section,omitempty" jsonschema:"numéro ou titre d'une section du sommaire ; vide pour obtenir le sommaire"`
+}
+
+// TexteOutput est la sortie de l'outil `lire_texte` : le sommaire si aucune
+// section n'est demandée, sinon la section et son contenu.
+type TexteOutput struct {
+	Chemin          string           `json:"chemin"`
+	Entree          string           `json:"entree"`
+	PDF             string           `json:"pdf,omitempty"`
+	VersionDocument string           `json:"version_document,omitempty"`
+	ConvertiLe      string           `json:"converti_le,omitempty"`
+	Sommaire        []textes.Section `json:"sommaire,omitempty"`
+	Section         *textes.Section  `json:"section,omitempty"`
+	Contenu         string           `json:"contenu,omitempty"`
+}
+
+// ReadTexte renvoie le sommaire d'un texte intégral, ou une section.
+func ReadTexte(root string, in TexteInput) (TexteOutput, error) {
+	chemin := strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(in.Chemin)), "./")
+	if !strings.HasPrefix(chemin, textes.Dir+"/") {
+		p := textes.ForEntry(root, chemin)
+		if p == "" {
+			return TexteOutput{}, fmt.Errorf("aucun texte intégral pour %q : seules les entrées avec `texte_integral` en ont un", in.Chemin)
+		}
+		chemin = p
+	}
+	t, err := textes.Read(root, chemin)
+	if err != nil {
+		return TexteOutput{}, err
+	}
+	out := TexteOutput{Chemin: t.Chemin, Entree: t.Entree, PDF: t.PDF, VersionDocument: t.VersionDocument, ConvertiLe: t.ConvertiLe}
+	if strings.TrimSpace(in.Section) == "" {
+		out.Sommaire = t.Sections
+		return out, nil
+	}
+	sec, contenu, err := t.Section(in.Section)
+	if err != nil {
+		return TexteOutput{}, err
+	}
+	out.Section, out.Contenu = &sec, contenu
+	return out, nil
+}
+
 // LatestDigest renvoie le digest de veille le plus récent.
 func LatestDigest(root string) (index.Entry, error) {
 	entries, err := index.Load(root, true)
@@ -133,13 +213,15 @@ func LatestDigest(root string) (index.Entry, error) {
 func New(root string) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "cybersource", Title: "CyberSource", Version: Version}, &mcp.ServerOptions{
 		Instructions: "Base de connaissances privée sur la cybersécurité (référentiels, guides, outils, dépôts, pages de statut, digests de veille). " +
-			"Chercher avec `rechercher`, puis lire une entrée avec `lire_entree`. Privilégier les entrées `source: officielle`.",
+			"Chercher avec `rechercher`, puis lire une entrée avec `lire_entree`. Privilégier les entrées `source: officielle`. " +
+			"Certaines entrées ont un `texte_integral` (PDF officiel converti en Markdown) : `rechercher` avec `dans_textes` renvoie les sections qui contiennent les mots, " +
+			"et `lire_texte` donne le sommaire puis une section à la fois. Ne pas lire un texte entier quand une section suffit.",
 	})
 	ro := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "rechercher",
-		Description: "Cherche des entrées de la base par texte, domaines, type, source ou langue. Sans filtre, liste toutes les entrées (hors digests).",
+		Description: "Cherche des entrées de la base par texte (sans casse ni accents), domaines, type, source ou langue. Sans filtre, liste toutes les entrées (hors digests). Avec `dans_textes`, cherche aussi dans les textes intégraux.",
 		Annotations: ro,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, q Query) (*mcp.CallToolResult, SearchResult, error) {
 		r, err := Search(root, q)
@@ -153,6 +235,15 @@ func New(root string) *mcp.Server {
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in PathInput) (*mcp.CallToolResult, index.Entry, error) {
 		e, err := Read(root, in.Chemin)
 		return nil, e, err
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "lire_texte",
+		Description: "Lit le texte intégral d'une entrée (PDF officiel converti en Markdown). Sans `section`, renvoie le sommaire (numéro, niveau, titre, taille) ; avec `section` (numéro ou titre), renvoie cette section et ses sous-sections.",
+		Annotations: ro,
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in TexteInput) (*mcp.CallToolResult, TexteOutput, error) {
+		out, err := ReadTexte(root, in)
+		return nil, out, err
 	})
 
 	mcp.AddTool(s, &mcp.Tool{

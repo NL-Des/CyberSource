@@ -2,6 +2,7 @@ package index
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -51,5 +52,32 @@ func TestBuild(t *testing.T) {
 	}
 	if digests == 0 {
 		t.Error("--avec-digests : aucun digest")
+	}
+}
+
+func TestCatalogue(t *testing.T) {
+	entries, err := Load(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := string(Catalogue(entries))
+	for _, want := range []string{
+		"# Catalogue CyberSource",
+		"## Référentiels",
+		"(10-referentiels/valide.md)",
+		"## Par domaine",
+		"Dernier digest : ",
+	} {
+		if !strings.Contains(cat, want) {
+			t.Errorf("catalogue sans %q", want)
+		}
+	}
+	for _, line := range strings.Split(cat, "\n") {
+		if strings.HasPrefix(line, "| [") && strings.Contains(line, "60-veille/digests/") {
+			t.Errorf("digest listé dans un tableau : %s", line)
+		}
+	}
+	if string(Catalogue(entries)) != cat {
+		t.Error("catalogue non déterministe")
 	}
 }

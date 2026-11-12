@@ -1,0 +1,105 @@
+package textes
+
+import (
+	"strings"
+	"testing"
+)
+
+const root = "testdata/repo"
+
+func load(t *testing.T) Texte {
+	t.Helper()
+	tx, err := Read(root, "_textes/guide-test.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tx
+}
+
+func TestSommaire(t *testing.T) {
+	tx := load(t)
+	if tx.Entree != "20-guides/guide-test.md" || tx.PDF == "" || tx.VersionDocument != "v1.0" || tx.ConvertiLe != "2026-11-12" {
+		t.Errorf("métadonnées inattendues : %+v", tx)
+	}
+	var got []string
+	for _, s := range tx.Sections {
+		got = append(got, strings.Repeat("#", s.Niveau)+s.Titre)
+	}
+	want := []string{"Préambule", "##1. Authentification", "###R1 — Mots de passe", "###R2 — Hygiène des comptes", "##2. Journalisation"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("sommaire = %q, attendu %q (le titre du bloc de code doit être ignoré)", got, want)
+	}
+	for i, s := range tx.Sections {
+		if s.Numero != i+1 || s.Taille == 0 {
+			t.Errorf("section %d : numéro %d, taille %d", i+1, s.Numero, s.Taille)
+		}
+	}
+}
+
+func TestSection(t *testing.T) {
+	tx := load(t)
+
+	// Par numéro : le chapitre 1 contient ses sous-sections, pas le chapitre 2.
+	_, txt, err := tx.Section("2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(txt, "R1 : Utiliser") || !strings.Contains(txt, "R2 : Désactiver") || strings.Contains(txt, "journaux") {
+		t.Errorf("section 2 :\n%s", txt)
+	}
+
+	// Par titre, sans accents ni casse, correspondance partielle.
+	s, txt, err := tx.Section("hygiene des COMPTES")
+	if err != nil || s.Numero != 4 || !strings.Contains(txt, "R2") || strings.Contains(txt, "R1 :") {
+		t.Errorf("section par titre : %+v, %q, %v", s, txt, err)
+	}
+
+	for _, ref := range []string{"0", "99", "inexistant"} {
+		if _, _, err := tx.Section(ref); err == nil {
+			t.Errorf("Section(%q) : erreur attendue", ref)
+		}
+	}
+}
+
+func TestFind(t *testing.T) {
+	tx := load(t)
+	m := tx.Find([]string{Fold("Multifacteur"), "12"})
+	if len(m) != 1 || m[0].Numero != 3 || !strings.Contains(m[0].Extrait, "multifacteur") {
+		t.Fatalf("Find = %+v", m)
+	}
+	// Les accents du texte n'empêchent pas la correspondance.
+	if m := tx.Find([]string{"hygiene"}); len(m) != 1 || m[0].Numero != 4 {
+		t.Errorf("Find(hygiene) = %+v", m)
+	}
+	// La recherche porte sur le texte propre : le chapitre 1 ne répète pas R1.
+	if m := tx.Find([]string{"robustes"}); len(m) != 1 {
+		t.Errorf("Find(robustes) = %+v, attendu une seule section", m)
+	}
+	if m := tx.Find([]string{"absent"}); m != nil {
+		t.Errorf("Find(absent) = %+v", m)
+	}
+}
+
+func TestForEntryAndPaths(t *testing.T) {
+	if got := ForEntry(root, "20-guides/guide-test.md"); got != "_textes/guide-test.md" {
+		t.Errorf("ForEntry = %q", got)
+	}
+	if got := ForEntry(root, "20-guides/autre.md"); got != "" {
+		t.Errorf("ForEntry sans texte = %q", got)
+	}
+	ps, err := Paths(root)
+	if err != nil || len(ps) != 1 {
+		t.Errorf("Paths = %v, %v", ps, err)
+	}
+	if ps, err := Paths(t.TempDir()); err != nil || ps != nil {
+		t.Errorf("Paths sans dossier = %v, %v", ps, err)
+	}
+}
+
+func TestReadRejectsOutside(t *testing.T) {
+	for _, p := range []string{"../architecture.md", "_textes/../20-guides/guide-test.md", "20-guides/guide-test.md", "_textes/x.txt"} {
+		if _, err := Read(root, p); err == nil {
+			t.Errorf("Read(%q) : erreur attendue", p)
+		}
+	}
+}

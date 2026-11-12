@@ -17,6 +17,7 @@ import (
 	"cybersource/tools/internal/frontmatter"
 	"cybersource/tools/internal/repo"
 	"cybersource/tools/internal/schema"
+	"cybersource/tools/internal/textes"
 )
 
 // Severity est la gravité d'un problème.
@@ -41,6 +42,7 @@ func (i Issue) String() string {
 // Result est le résultat d'une analyse complète.
 type Result struct {
 	Entries int
+	Textes  int // fichiers de `_textes/`
 	Issues  []Issue
 }
 
@@ -60,7 +62,11 @@ func (r Result) Print(w io.Writer) {
 	for _, i := range r.Issues {
 		fmt.Fprintln(w, i)
 	}
-	fmt.Fprintf(w, "%d entrées, %d erreurs, %d avertissements\n", r.Entries, r.Count(Error), r.Count(Warning))
+	textes := ""
+	if r.Textes > 0 {
+		textes = fmt.Sprintf(", %d textes intégraux", r.Textes)
+	}
+	fmt.Fprintf(w, "%d entrées%s, %d erreurs, %d avertissements\n", r.Entries, textes, r.Count(Error), r.Count(Warning))
 }
 
 var (
@@ -88,14 +94,92 @@ func Check(root string, now time.Time) (Result, error) {
 		return Result{}, err
 	}
 	res := Result{Entries: len(paths)}
+	entries := map[string]bool{}
 	for _, p := range paths {
+		entries[p] = true
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
 		if err != nil {
 			return Result{}, err
 		}
 		res.Issues = append(res.Issues, CheckFile(p, string(data), now)...)
 	}
+
+	// Textes intégraux : `_textes/` est trié après les dossiers numérotés,
+	// l'ordre des problèmes par chemin est donc conservé.
+	tpaths, err := textes.Paths(root)
+	if err != nil {
+		return Result{}, err
+	}
+	res.Textes = len(tpaths)
+	for _, p := range tpaths {
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
+		if err != nil {
+			return Result{}, err
+		}
+		res.Issues = append(res.Issues, CheckTexte(p, string(data), entries, now)...)
+	}
 	return res, nil
+}
+
+// CheckTexte valide un texte intégral de `_textes/`. entries contient les
+// chemins relatifs des entrées existantes.
+func CheckTexte(relPath, content string, entries map[string]bool, now time.Time) []Issue {
+	var issues []Issue
+	errf := func(format string, a ...any) {
+		issues = append(issues, Issue{relPath, Error, fmt.Sprintf(format, a...)})
+	}
+	warnf := func(format string, a ...any) {
+		issues = append(issues, Issue{relPath, Warning, fmt.Sprintf(format, a...)})
+	}
+
+	name := path.Base(relPath)
+	if !entryNameRe.MatchString(name) {
+		errf("nom de fichier invalide %q : attendu le nom de l'entrée, en kebab-case", name)
+	}
+	fm, err := frontmatter.Read(content)
+	if err != nil {
+		errf("frontmatter : %v", err)
+		return issues
+	}
+	for _, f := range []string{textes.FieldEntree, textes.FieldPDF, textes.FieldConvertiLe} {
+		if fm.IsEmpty(f) {
+			errf("champ obligatoire manquant : `%s`", f)
+		}
+	}
+	for _, f := range fm.Fields {
+		if !schema.Contains(textes.KnownFields, f.Key) {
+			warnf("champ inconnu : `%s`", f.Key)
+		}
+	}
+	if !fm.IsEmpty(textes.FieldEntree) {
+		v, _ := fm.Scalar(textes.FieldEntree)
+		v = strings.TrimSpace(v)
+		switch {
+		case !entries[v]:
+			errf("`entree` %q : aucune entrée à ce chemin", v)
+		case path.Base(v) != name:
+			errf("le fichier doit porter le nom de son entrée : %q", path.Base(v))
+		}
+	}
+	if !fm.IsEmpty(textes.FieldPDF) {
+		v, _ := fm.Scalar(textes.FieldPDF)
+		u, err := url.Parse(strings.TrimSpace(v))
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errf("`pdf` invalide %q : attendu l'URL officielle du PDF", v)
+		}
+	}
+	if !fm.IsEmpty(textes.FieldConvertiLe) {
+		v, _ := fm.Scalar(textes.FieldConvertiLe)
+		d, err := time.Parse(time.DateOnly, v)
+		today := now.In(Paris).Format(time.DateOnly)
+		switch {
+		case err != nil || d.Format(time.DateOnly) != v:
+			errf("`converti_le` invalide %q : attendu une date AAAA-MM-JJ", v)
+		case v > today:
+			errf("`converti_le` %s est dans le futur (aujourd'hui : %s)", v, today)
+		}
+	}
+	return issues
 }
 
 // CheckFile valide une entrée à partir de son chemin relatif et de son contenu.

@@ -1,11 +1,6 @@
 # Copies locales de PDF
 _cache/
 
-# Obsidian : config locale (garder le partage des réglages si souhaité)
-.obsidian/workspace*.json
-.obsidian/cache
-.trash/
-
 # Go
 tools/bin/
 *.exe

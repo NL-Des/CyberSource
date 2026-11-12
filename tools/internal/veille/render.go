@@ -32,6 +32,11 @@ const (
 	sectionToDeepen = "À approfondir"
 	sectionFailed   = "Sources en échec"
 	emptySection    = "_Rien cette semaine._"
+
+	// newsCap limite le nombre d'articles par source dans la section
+	// Actualités (sans domaines), pour que les flux de presse très actifs ne
+	// noient pas les alertes. Les autres sections restent exhaustives.
+	newsCap = 10
 )
 
 // sectionIndex renvoie l'indice de la section où classer une source.
@@ -86,8 +91,16 @@ func Render(w Week, results []Result, today time.Time) string {
 			fmt.Fprintf(&b, "\n### %s\n\n", r.Source.Name)
 			items := slices.Clone(r.Items)
 			slices.SortStableFunc(items, func(a, c Item) int { return c.Date.Compare(a.Date) })
+			hidden := 0
+			if s.Domains == nil && len(items) > newsCap {
+				hidden = len(items) - newsCap
+				items = items[:newsCap]
+			}
 			for _, it := range items {
 				fmt.Fprintf(&b, "- [%s](%s) — %s\n", escapeText(it.Title, it.Link), escapeURL(it.Link), it.Date.In(Paris).Format("02/01"))
+			}
+			if hidden > 0 {
+				fmt.Fprintf(&b, "- _… et %d autres articles._\n", hidden)
 			}
 		}
 	}
@@ -104,8 +117,8 @@ func Render(w Week, results []Result, today time.Time) string {
 }
 
 // escapeText prépare un titre pour le texte d'un lien Markdown. Les crochets
-// deviennent des parenthèses : échappés (`\[`), ils s'affichent mal dans
-// l'aperçu en direct d'Obsidian. `<` est échappé pour ne jamais produire de
+// deviennent des parenthèses, plus lisibles que `\[` dans le source
+// Markdown. `<` est échappé pour ne jamais produire de
 // HTML. Un titre vide est remplacé par le lien.
 func escapeText(title, link string) string {
 	if title == "" {

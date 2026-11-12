@@ -4,9 +4,9 @@ Flux lus par `cyber veille` pour générer le digest hebdomadaire. Une ligne cor
 
 | Nom | Organisme | Flux | Format | Langue | Domaines |
 |---|---|---|---|---|---|
-| CERT-FR — Alertes | ANSSI | https://www.cert.ssi.gouv.fr/alerte/feed/ | rss | fr | vulnerabilites, veille |
-| CERT-FR — Avis | ANSSI | https://www.cert.ssi.gouv.fr/avis/feed/ | rss | fr | vulnerabilites, veille |
-| CERT-FR — Actualités | ANSSI | https://www.cert.ssi.gouv.fr/actualite/feed/ | rss | fr | veille |
+| CERT-FR — Alertes | ANSSI | https://cert.cyber.gouv.fr/alerte/feed/ | rss | fr | vulnerabilites, veille |
+| CERT-FR — Avis | ANSSI | https://cert.cyber.gouv.fr/avis/feed/ | rss | fr | vulnerabilites, veille |
+| CERT-FR — Actualités | ANSSI | https://cert.cyber.gouv.fr/actualite/feed/ | rss | fr | veille |
 | CISA — Advisories | CISA | https://www.cisa.gov/cybersecurity-advisories/all.xml | rss | en | vulnerabilites, veille |
 | CISA — Known Exploited Vulnerabilities | CISA | https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json | json | en | vulnerabilites |
 | NVD — CVE critiques | NIST | https://services.nvd.nist.gov/rest/json/cves/2.0?cvssV3Severity=CRITICAL | nvd | en | vulnerabilites |

@@ -3,6 +3,7 @@ package veille
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -260,5 +261,42 @@ func TestWriteForce(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(p); string(data) != "v2" {
 		t.Errorf("force sans effet : %q", data)
+	}
+}
+
+func TestRenderNewsCap(t *testing.T) {
+	w, _ := ParseWeek("2026-S45")
+	items := func(prefix string) []Item {
+		var its []Item
+		for i := range newsCap + 2 {
+			its = append(its, Item{
+				Title: fmt.Sprintf("%s %02d", prefix, i),
+				Link:  fmt.Sprintf("https://exemple.test/%s/%d", prefix, i),
+				Date:  time.Date(2026, 11, 2, i, 0, 0, 0, Paris),
+			})
+		}
+		return its
+	}
+	res := []Result{
+		{Source: sources.Source{Name: "Presse", Domains: []string{"veille"}}, Items: items("presse")},
+		{Source: sources.Source{Name: "Alertes", Domains: []string{"vulnerabilites"}}, Items: items("alerte")},
+	}
+	out := Render(w, res, today)
+
+	if n := strings.Count(out, "https://exemple.test/presse/"); n != newsCap {
+		t.Errorf("Actualités : %d articles, attendu %d", n, newsCap)
+	}
+	if !strings.Contains(out, "- _… et 2 autres articles._") {
+		t.Errorf("ligne « … et 2 autres articles » absente :\n%s", out)
+	}
+	// Les plus récents sont gardés : les deux plus anciens (00 et 01) disparaissent.
+	if strings.Contains(out, "presse 00") || strings.Contains(out, "presse 01") || !strings.Contains(out, "presse 11") {
+		t.Errorf("le plafond doit garder les articles les plus récents :\n%s", out)
+	}
+	if n := strings.Count(out, "https://exemple.test/alerte/"); n != newsCap+2 {
+		t.Errorf("Alertes : %d articles, attendu %d (pas de plafond)", n, newsCap+2)
+	}
+	if strings.Count(out, "autres articles") != 1 {
+		t.Errorf("seule la section Actualités doit être plafonnée :\n%s", out)
 	}
 }

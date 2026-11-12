@@ -1,6 +1,6 @@
 # CyberSource
 
-Base de connaissances personnelle et privée sur la cybersécurité, consultée comme un vault **Obsidian**.
+Base de connaissances personnelle et privée sur la cybersécurité, écrite en **Markdown standard** : elle se lit dans VS Code, sur GitHub ou par une IA, sans outil particulier.
 
 ## Objectifs
 - **Centraliser** les références utiles en cybersécurité : référentiels, organismes, outils, bases de vulnérabilités.
@@ -12,8 +12,22 @@ Base de connaissances personnelle et privée sur la cybersécurité, consultée 
 2. **Défensif** : journalisation, détection, réponse à incident, durcissement.
 3. **Offensif** : documentation des techniques d'attaque (MITRE ATT&CK, OWASP), sans usage pratique.
 
+## Vue d'ensemble
+```mermaid
+flowchart LR
+    E[Entrées .md<br/>frontmatter typé] --> C[cyber index]
+    E --> M[serveur MCP cybersource]
+    C --> CAT[catalogue.md]
+    C --> J[index.json]
+    CAT --> H((Consultation<br/>humaine))
+    M --> IA((IA : code<br/>et conseil))
+    J --> IA
+```
+
+Deux usages, une seule source : les mêmes fichiers servent de bibliothèque de références et de ressources fiables pour l'IA.
+
 ## Navigation
-Dans Obsidian, commencer par **[Accueil.md](Accueil.md)** (signet épinglé) : dernier digest et catalogue filtrable.
+Commencer par **[catalogue.md](catalogue.md)** : toutes les entrées par type et par domaine, et le dernier digest de veille.
 
 Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La thématique (gouvernance, défensif, offensif…) passe par les tags `domaines`.
 
@@ -21,19 +35,20 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 |---|---|
 | [10-referentiels/](10-referentiels/) | Normes, réglementations, méthodes, bases de référence |
 | [20-guides/](20-guides/) | Guides et recommandations |
-| [30-outils/](30-outils/) | Logiciels et services en ligne |
-| [40-depots/](40-depots/) | Dépôts GitHub |
+| [30-outils/](30-outils/) | Services utilisables directement en ligne |
+| [40-depots/](40-depots/) | Dépôts GitHub et sites de téléchargement de logiciels |
 | [50-statuts/](50-statuts/) | Pages d'état des services critiques |
 | [60-veille/](60-veille/) | Flux suivis et digests hebdomadaires |
-| [_templates/](_templates/) | Modèles Obsidian pour créer une entrée |
-| [tools/](tools/) | Outillage Go (lint, veille, mise à jour automatique) |
+| [_textes/](_textes/) | Textes intégraux des PDF officiels, en Markdown |
+| [_templates/](_templates/) | Modèles pour créer une entrée |
+| [tools/](tools/) | Outillage Go (lint, veille, index, serveur MCP) |
 
-Les conventions (frontmatter, tags, nommage) sont dans [architecture.md](architecture.md). L'installation d'Obsidian est décrite dans [how_to_install_and_launch.md](how_to_install_and_launch.md).
+Les conventions (frontmatter, tags, nommage) sont dans [architecture.md](architecture.md).
 
 ## Principes
 - **Un fichier = une entrée**, avec un frontmatter YAML typé.
 - **Dossier = nature, tags = thématique.**
 - **Fiabilité traçable** : chaque entrée indique sa source et la date de sa dernière vérification.
-- **Aucune donnée dynamique saisie à la main** : les états de service sont consultés via un lien, et les dates et versions sont remplies par script.
-- **Aucun PDF versionné** : on garde le lien officiel, et une copie locale éventuelle va dans `_cache/` (ignoré par git).
+- **Aucune donnée dynamique stockée** : les états de service, versions et dates de mise à jour se consultent via le lien de l'entrée.
+- **Aucun PDF versionné** : on garde le lien officiel, et une copie locale éventuelle va dans `_cache/` (ignoré par git). Le texte intégral converti en Markdown va dans `_textes/`, pour que les IA puissent le consulter.
 - **Français par défaut**, sources en anglais acceptées.

@@ -1,10 +1,10 @@
 ---
-titre: Digest {{date:GGGG-[S]WW}}
+titre: Digest AAAA-SWW
 type: digest
 domaines: [veille]
 langue: fr
 source: communautaire
-verifie_le: {{date:YYYY-MM-DD}}
+verifie_le: AAAA-MM-JJ
 periode: 
 ---
 

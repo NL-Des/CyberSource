@@ -6,6 +6,6 @@ lien:
 domaines: []
 langue: fr
 source: officielle
-verifie_le: {{date:YYYY-MM-DD}}
+verifie_le: AAAA-MM-JJ
 ---
 
