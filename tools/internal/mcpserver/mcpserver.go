@@ -239,7 +239,7 @@ func New(root string) *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "lire_texte",
-		Description: "Lit le texte intégral d'une entrée (PDF officiel converti en Markdown). Sans `section`, renvoie le sommaire (numéro, niveau, titre, taille) ; avec `section` (numéro ou titre), renvoie cette section et ses sous-sections.",
+		Description: "Lit le texte intégral d'une entrée (PDF officiel converti en Markdown). Sans `section`, renvoie le sommaire (numéro, niveau, titre, taille) ; avec `section` (numéro ou titre), renvoie cette section et ses sous-sections. Si plusieurs sections correspondent au titre, renvoie leur liste (numéro, titre, section parente) : redemander alors la bonne par son numéro.",
 		Annotations: ro,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in TexteInput) (*mcp.CallToolResult, TexteOutput, error) {
 		out, err := ReadTexte(root, in)

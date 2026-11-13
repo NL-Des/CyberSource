@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/guide-hygiene-informatique-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/guide_hygiene_informatique_anssi.pdf
-version_document: "2.0 (septembre 2017)"
+version_document: "2.0 (2017-09)"
 converti_le: 2026-11-12
 ---
 ## Avant-propos

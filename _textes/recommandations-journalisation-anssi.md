@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/recommandations-journalisation-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-recommandations_securite_architecture_systeme_journalisation.pdf
-version_document: "2.0 (28 janvier 2022), ANSSI-PA-012/ANSSI/SDE"
+version_document: "2.0 (2022-01-28), ANSSI-PA-012/ANSSI/SDE"
 converti_le: 2026-11-12
 ---
 ## 1. Introduction

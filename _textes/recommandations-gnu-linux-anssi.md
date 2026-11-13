@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/recommandations-gnu-linux-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/fr_np_linux_configuration-v2.0.pdf
-version_document: "2.0 (03/10/2022), ANSSI-BP-028"
+version_document: "2.0 (2022-10-03), ANSSI-BP-028"
 converti_le: 2026-11-12
 ---
 ## 1. Préambule
@@ -2045,7 +2045,7 @@ R80 : Tous les services réseau doivent être en écoute sur les interfaces rés
 > # sockstat
 > ```
 
-## Annexe A. Patchs au noyau Linux
+## Annexe A — Patchs au noyau Linux
 
 Un certain nombre de patchs intrusifs existent pour ajouter des fonctionnalités de sécurité au noyau Linux. Ces patchs sont maintenus en dehors de l'arbre principal (ou upstream) en raison principalement de leur intrusivité et de l'impact fort que certaines fonctionnalités peuvent avoir sur les performances. Cette annexe ne prétend pas être exhaustive, mais vise plutôt à présenter quelques « exemples » de fonctionnalités que l'on peut retrouver dans certains d'entre eux.
 
@@ -2144,7 +2144,7 @@ Comme on peut le voir sur ces exemples, les fonctionnalités de sécurité qu'ap
 
 [^47]: https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html
 
-## Annexe B. Conformité de la configuration
+## Annexe B — Conformité de la configuration
 
 Le SCAP (Security Content Automation Protocol) est une norme maintenue par le NIST (National Institute of Standards and Technology) pour permettre l'automatisation de la conformité de la configuration et l'analyse des vulnérabilités qui sont interopérables et efficaces. L'utilisation de scanners SCAP avec le contenu SCAP peut réduire la barrière et aider à maintenir la conformité.
 
@@ -2169,7 +2169,7 @@ Le script Python kconfig-hardened-check[^53] vérifie la conformité d'une confi
 
 [^53]: https://github.com/a13xp0p0v/kconfig-hardened-check
 
-## Annexe C. Évolutions du guide
+## Annexe C — Évolutions du guide
 
 ### C.1 Nouvelles recommandations
 

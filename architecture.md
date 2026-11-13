@@ -7,6 +7,7 @@ Index des conventions. Le détail est dans [_conventions/](_conventions/), un fi
 | [_conventions/rangement.md](_conventions/rangement.md) | savoir où ranger une entrée et comment nommer un fichier : arborescence, dossier selon le type, outil ou dépôt, consultation |
 | [_conventions/frontmatter.md](_conventions/frontmatter.md) | créer ou modifier une entrée : champs, types et domaines autorisés, données dynamiques |
 | [_conventions/textes-integraux.md](_conventions/textes-integraux.md) | convertir un PDF dans `_textes/` : frontmatter, mise en forme, contrôles, lecture par le MCP |
+| [_conventions/lexique.md](_conventions/lexique.md) | interpréter les textes intégraux : identifiants (R12, GV.OC-01…), niveaux et échelles, variantes de vocabulaire à chercher |
 | [_conventions/outillage.md](_conventions/outillage.md) | lancer ou modifier les commandes `cyber` (lint, veille, index, mcp), feuille de route |
 
 Ce fichier reste à la racine : `cyber` s'en sert pour trouver la racine du dépôt.

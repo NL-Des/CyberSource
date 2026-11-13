@@ -211,9 +211,16 @@ func split(body string) []Section {
 	return out
 }
 
-// Section renvoie une section par son numéro (« 3 ») ou par son titre
-// (sans casse ni accents, correspondance exacte puis partielle). Le contenu
-// renvoyé comprend les sous-sections.
+// maxCandidats borne la liste des sections proposées quand un titre est ambigu.
+const maxCandidats = 30
+
+// Section renvoie une section par son numéro (« 3 ») ou par son titre, sans
+// casse ni accents. Le titre est cherché en trois passes : titre exact, puis
+// identifiant exact (partie avant « — », ex. « R12 », « Fiche 2 »), puis
+// correspondance partielle. Si une passe trouve plusieurs sections, aucune
+// n'est choisie au hasard : l'erreur liste leurs numéros et leur section
+// parente, pour redemander la bonne par son numéro. Le contenu renvoyé
+// comprend les sous-sections.
 func (t Texte) Section(ref string) (Section, string, error) {
 	ref = strings.TrimSpace(ref)
 	if n, err := strconv.Atoi(ref); err == nil {
@@ -224,17 +231,59 @@ func (t Texte) Section(ref string) (Section, string, error) {
 		return s, s.entier, nil
 	}
 	want := Fold(ref)
-	for _, s := range t.Sections {
-		if Fold(s.Titre) == want {
-			return s, s.entier, nil
-		}
+	if want == "" {
+		return Section{}, "", fmt.Errorf("section vide : donner un numéro ou un titre")
 	}
-	for _, s := range t.Sections {
-		if want != "" && strings.Contains(Fold(s.Titre), want) {
+	passes := []func(titre string) bool{
+		func(titre string) bool { return titre == want },
+		func(titre string) bool { id, _, ok := strings.Cut(titre, " — "); return ok && id == want },
+		func(titre string) bool { return strings.Contains(titre, want) },
+	}
+	for _, match := range passes {
+		var found []int
+		for i, s := range t.Sections {
+			if match(Fold(s.Titre)) {
+				found = append(found, i)
+			}
+		}
+		switch {
+		case len(found) == 1:
+			s := t.Sections[found[0]]
 			return s, s.entier, nil
+		case len(found) > 1:
+			return Section{}, "", t.ambigu(ref, found)
 		}
 	}
 	return Section{}, "", fmt.Errorf("section %q introuvable : consulter le sommaire", ref)
+}
+
+// ambigu construit l'erreur qui liste les sections candidates d'un titre ambigu.
+func (t Texte) ambigu(ref string, idx []int) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d sections correspondent à %q : redemander la bonne par son numéro.", len(idx), ref)
+	for k, i := range idx {
+		if k == maxCandidats {
+			fmt.Fprintf(&b, "\n- … et %d autres : préciser le titre ou consulter le sommaire", len(idx)-k)
+			break
+		}
+		s := t.Sections[i]
+		fmt.Fprintf(&b, "\n- n° %d « %s »", s.Numero, s.Titre)
+		if p := t.parent(i); p != "" {
+			fmt.Fprintf(&b, " (dans « %s »)", p)
+		}
+	}
+	return errors.New(b.String())
+}
+
+// parent renvoie le titre de la section qui contient la section d'indice i.
+func (t Texte) parent(i int) string {
+	niveau := t.Sections[i].Niveau
+	for j := i - 1; j >= 0; j-- {
+		if s := t.Sections[j]; s.Niveau > 0 && s.Niveau < niveau {
+			return s.Titre
+		}
+	}
+	return ""
 }
 
 // Match est une section qui contient tous les mots cherchés.

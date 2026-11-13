@@ -61,6 +61,49 @@ func TestSection(t *testing.T) {
 	}
 }
 
+func TestSectionAmbigue(t *testing.T) {
+	tx := Texte{Sections: split(`## Fiche 1 — Piloter
+### Pour aller plus loin
+Un.
+## Fiche 2 — Définir
+### Pour aller plus loin
+Deux.
+## Fiche 20 — Analyse
+### R1 — Former
+R1 : a.
+### R10 — Sauvegarder
+R10 : b.
+###### PR.DS-11.N1
+Première note.
+###### PR.DS-11.N1
+Seconde note.`)}
+
+	// Titre exact en double : aucune section choisie, les candidates sont listées avec leur parent.
+	_, _, err := tx.Section("pour aller plus loin")
+	if err == nil || !strings.Contains(err.Error(), "n° 2 «") || !strings.Contains(err.Error(), "n° 4 «") ||
+		!strings.Contains(err.Error(), "(dans « Fiche 2 — Définir »)") {
+		t.Errorf("titre en double : %v", err)
+	}
+	if _, _, err := tx.Section("PR.DS-11.N1"); err == nil || !strings.Contains(err.Error(), "2 sections") {
+		t.Errorf("identifiant en double : %v", err)
+	}
+
+	// L'identifiant exact l'emporte sur la correspondance partielle (Fiche 2 ≠ Fiche 20, R1 ≠ R10).
+	for ref, want := range map[string]string{"fiche 2": "Fiche 2 — Définir", "R1": "R1 — Former", "r10": "R10 — Sauvegarder"} {
+		if s, _, err := tx.Section(ref); err != nil || s.Titre != want {
+			t.Errorf("Section(%q) = %q, %v ; attendu %q", ref, s.Titre, err, want)
+		}
+	}
+
+	// Correspondance partielle ambiguë : listée, pas choisie.
+	if _, _, err := tx.Section("fiche"); err == nil || !strings.Contains(err.Error(), "3 sections") {
+		t.Errorf("partielle ambiguë : %v", err)
+	}
+	if _, _, err := tx.Section("  "); err == nil {
+		t.Error("section vide : erreur attendue")
+	}
+}
+
 func TestFind(t *testing.T) {
 	tx := load(t)
 	m := tx.Find([]string{Fold("Multifacteur"), "12"})

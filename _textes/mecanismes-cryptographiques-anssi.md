@@ -1,6 +1,6 @@
 ---
 entree: 20-guides/mecanismes-cryptographiques-anssi.md
-pdf: https://messervices.cyber.gouv.fr/guides/mecanismes-cryptographiques
+pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-mecanismes-crypto-3.00.pdf
 version_document: "3.00 (2026-03-20), ANSSI-PG-083"
 converti_le: 2026-11-12
 ---
@@ -75,11 +75,10 @@ Une autre recommandation générale, qui vaut pour tous les types de mécanismes
 
 RecoMécanismesÉprouvés : Il est recommandé d'employer des mécanismes cryptographiques éprouvés et reconnus par la communauté académique.
 
-**Information**
-
-- Certains mécanismes d'échange de clé ou de chiffrement asymétrique sont vulnérables à une attaque rétroactive. Par exemple, un adversaire ayant enregistré un échange de clé de Diffie-Hellman ainsi que les communications chiffrées sous la clé déduite de cet échange pourra, lorsqu'il disposera d'un ordinateur quantique, résoudre le problème de Diffie-Hellman calculatoire et compromettre la confidentialité des données échangées. On parle d'attaque de type « store now, decrypt later ».
-- Les mécanismes d'authentification sont dans de nombreux cas moins vulnérables aux attaques rétroactives. Toutefois, pour des produits à longue durée de vie, il est nécessaire dès à présent d'utiliser des mécanismes d'authentification post-quantiques.
-- La condition temporelle donnée dans la recommandation RecoSécuLongTerme correspond à une estimation très approximative (à la date de la rédaction du présent document) d'un ordre de grandeur du temps minimal nécessaire à la maturité des technologies de calcul quantique ; cette durée pourra être révisée en fonction des progrès constatés dans ces technologies.
+> **Information**
+> - Certains mécanismes d'échange de clé ou de chiffrement asymétrique sont vulnérables à une attaque rétroactive. Par exemple, un adversaire ayant enregistré un échange de clé de Diffie-Hellman ainsi que les communications chiffrées sous la clé déduite de cet échange pourra, lorsqu'il disposera d'un ordinateur quantique, résoudre le problème de Diffie-Hellman calculatoire et compromettre la confidentialité des données échangées. On parle d'attaque de type « store now, decrypt later ».
+> - Les mécanismes d'authentification sont dans de nombreux cas moins vulnérables aux attaques rétroactives. Toutefois, pour des produits à longue durée de vie, il est nécessaire dès à présent d'utiliser des mécanismes d'authentification post-quantiques.
+> - La condition temporelle donnée dans la recommandation RecoSécuLongTerme correspond à une estimation très approximative (à la date de la rédaction du présent document) d'un ordre de grandeur du temps minimal nécessaire à la maturité des technologies de calcul quantique ; cette durée pourra être révisée en fonction des progrès constatés dans ces technologies.
 
 ### 2.1 Cryptographie symétrique
 
@@ -97,13 +96,12 @@ RègleTailleCléSym : La taille minimale des clés symétriques est de 128 bits.
 
 RecoPQTailleCléSym : Lorsqu'une sécurité post-quantique est visée, il est recommandé d'employer des clés symétriques d'au moins 192 bits.
 
-**Information**
-
-- Bien que la capacité de calcul d'une organisation motivée soit complexe à estimer précisément, l'emploi de clés dont la longueur ne dépasse pas significativement 100 bits est risqué (voir annexes A.1.1 et B.1). En particulier, une taille de clé de 64 bits est clairement insuffisante puisqu'il est possible aujourd'hui de retrouver une clé de cette taille par recherche exhaustive. De plus, on estime que les clés de 80 bits ne sont pas hors de portée des moyens de calcul classique actuels. Seul l'emploi de clés de longueur significativement supérieure à 100 bits offre des marges de sécurité suffisantes. En pratique, l'usage extrêmement répandu de l'algorithme AES favorise l'emploi de clés de 128 bits ou plus.
-- L'emploi de clés de 128 bits permet de s'assurer que les attaques génériques classiques par recherche exhaustive seront inopérantes à long terme. Ceci n'implique cependant pas que tout mécanisme utilisant de telles clés soit cryptographiquement sûr.
-- Dans les contextes où une résistance à la menace quantique est visée, il est nécessaire de se prémunir durablement contre les accélérations quantiques de la recherche générique de clé permises par exemple par l'algorithme de Grover [23]. Des clés de longueur 192 bits ou 256 bits fournissent une marge de sécurité substantielle contre de telles accélérations.
-- L'emploi de clés de 128 bits peut néanmoins être présumé suffisant pour que les attaques génériques reposant sur l'emploi d'algorithmes quantiques tels que l'algorithme de Grover soient inopérantes à assez long terme. De tels algorithmes emploient en effet des circuits quantiques de profondeur proportionnelle au facteur d'accélération quantique visé, ce qui limite fortement ce facteur. La recommandation RecoPQTailleCléSym pourrait cependant devoir être convertie en une règle post-quantique en cas d'évolutions majeures dans les technologies de calcul quantique.
-- L'emploi de clés d'au moins 192 bits n'induit généralement qu'une faible dégradation des performances comme l'illustre le faible surcoût d'AES-192 par rapport à AES-128.
+> **Information**
+> - Bien que la capacité de calcul d'une organisation motivée soit complexe à estimer précisément, l'emploi de clés dont la longueur ne dépasse pas significativement 100 bits est risqué (voir annexes A.1.1 et B.1). En particulier, une taille de clé de 64 bits est clairement insuffisante puisqu'il est possible aujourd'hui de retrouver une clé de cette taille par recherche exhaustive. De plus, on estime que les clés de 80 bits ne sont pas hors de portée des moyens de calcul classique actuels. Seul l'emploi de clés de longueur significativement supérieure à 100 bits offre des marges de sécurité suffisantes. En pratique, l'usage extrêmement répandu de l'algorithme AES favorise l'emploi de clés de 128 bits ou plus.
+> - L'emploi de clés de 128 bits permet de s'assurer que les attaques génériques classiques par recherche exhaustive seront inopérantes à long terme. Ceci n'implique cependant pas que tout mécanisme utilisant de telles clés soit cryptographiquement sûr.
+> - Dans les contextes où une résistance à la menace quantique est visée, il est nécessaire de se prémunir durablement contre les accélérations quantiques de la recherche générique de clé permises par exemple par l'algorithme de Grover [23]. Des clés de longueur 192 bits ou 256 bits fournissent une marge de sécurité substantielle contre de telles accélérations.
+> - L'emploi de clés de 128 bits peut néanmoins être présumé suffisant pour que les attaques génériques reposant sur l'emploi d'algorithmes quantiques tels que l'algorithme de Grover soient inopérantes à assez long terme. De tels algorithmes emploient en effet des circuits quantiques de profondeur proportionnelle au facteur d'accélération quantique visé, ce qui limite fortement ce facteur. La recommandation RecoPQTailleCléSym pourrait cependant devoir être convertie en une règle post-quantique en cas d'évolutions majeures dans les technologies de calcul quantique.
+> - L'emploi de clés d'au moins 192 bits n'induit généralement qu'une faible dégradation des performances comme l'illustre le faible surcoût d'AES-192 par rapport à AES-128.
 
 **Mécanismes conformes**
 
@@ -126,9 +124,8 @@ Un mécanisme de chiffrement par bloc est la combinaison d'une primitive de chif
 
 RègleTailleBlocSym : Une primitive de chiffrement par bloc doit opérer sur des blocs d'au moins 128 bits.
 
-**Information**
-
-Les primitives de chiffrement par bloc sont utilisées par des modes opératoires pour chiffrer des messages de taille quelconque ou pour calculer des codes d'authentification de message. La taille du bloc intervient dans l'estimation de la sécurité des mécanismes résultants de chiffrement ou d'authentification de message. La principale menace est la présence d'attaques exploitant le paradoxe des anniversaires, ayant une probabilité de succès non négligeable dès qu'un nombre de blocs de l'ordre de 2ⁿ⁄² sont traités, où n désigne la taille en bits du bloc (voir annexe A.1). Dans le cas de blocs de 64 bits, cette limite de sécurité correspond au traitement de quelques gigaoctets de données, ce qui peut être très rapidement atteint pour certaines applications. Utiliser des blocs de 128 bits permet de se prémunir contre de telles attaques dans la plupart des cas.
+> **Information**
+> Les primitives de chiffrement par bloc sont utilisées par des modes opératoires pour chiffrer des messages de taille quelconque ou pour calculer des codes d'authentification de message. La taille du bloc intervient dans l'estimation de la sécurité des mécanismes résultants de chiffrement ou d'authentification de message. La principale menace est la présence d'attaques exploitant le paradoxe des anniversaires, ayant une probabilité de succès non négligeable dès qu'un nombre de blocs de l'ordre de 2ⁿ⁄² sont traités, où n désigne la taille en bits du bloc (voir annexe A.1). Dans le cas de blocs de 64 bits, cette limite de sécurité correspond au traitement de quelques gigaoctets de données, ce qui peut être très rapidement atteint pour certaines applications. Utiliser des blocs de 128 bits permet de se prémunir contre de telles attaques dans la plupart des cas.
 
 **Mécanisme conforme**
 
@@ -161,10 +158,9 @@ RèglePQPrimChiffBloc : Lorsqu'une sécurité post-quantique est visée, une pri
 
 RecoPQPrimChiffBloc : Lorsqu'une sécurité post-quantique est visée, il est recommandé d'employer une primitive de chiffrement par bloc qui n'est vulnérable à aucune attaque quantique nécessitant un nombre d'opérations de calcul N_op inférieur à 2¹²⁸ et de profondeur N_prof inférieure à 2⁶⁴.
 
-**Information**
-
-- Les règles et recommandations précédentes ne mentionnent ni N_bloc ni N_mem. Ceci tient essentiellement à la volonté de ne pas trop compliquer leur énoncé.
-- La règle RèglePrimChiffBloc ignore les attaques basées sur des stratégies de recherche exhaustive sur la clé complète.
+> **Information**
+> - Les règles et recommandations précédentes ne mentionnent ni N_bloc ni N_mem. Ceci tient essentiellement à la volonté de ne pas trop compliquer leur énoncé.
+> - La règle RèglePrimChiffBloc ignore les attaques basées sur des stratégies de recherche exhaustive sur la clé complète.
 
 **Mécanismes conformes**
 
@@ -191,12 +187,11 @@ RecoModeChiff :
 2. Il est recommandé d'employer un mode opératoire de chiffrement disposant d'une preuve de sécurité dans un modèle d'adversaire pertinent vis-à-vis du contexte d'utilisation.
 3. Il est recommandé de ne pas employer isolément un mode opératoire de chiffrement n'offrant pas d'intégrité.
 
-**Information**
-
-- De nombreux modes, tels que le mode CBC (voir annexe A.1.1.1), ne sont sûrs que si l'on traite significativement moins de 2ⁿ⁄² blocs de messages avec la même clé, où n désigne la taille en bits du bloc.
-- Pour garantir la confidentialité des informations, un mode opératoire de chiffrement ne doit pas être déterministe. Cela permet notamment d'éviter que le chiffrement d'un même message fournisse le même chiffré. L'emploi d'un vecteur d'initialisation (IV[^2]) et d'un mode opératoire adapté permet de résoudre ce problème. Le guide de sélection d'algorithmes cryptographiques [3] fournit des exemples de tels modes opératoires.
-- Le besoin de confidentialité est souvent associé à un besoin d'intégrité, même si ce dernier semble parfois moins évident à première vue. En particulier, aucun des modes opératoires de chiffrement classiques (CBC, OFB, CFB, CTR) n'apporte la moindre protection en intégrité (voir annexe A.1.2). Il existe essentiellement deux manières d'obtenir conjointement des propriétés de confidentialité et d'intégrité : soit par une combinaison de mécanismes de chiffrement et d'intégrité utilisés avec des clés différentes, soit par un mode opératoire de chiffrement authentifié paramétré par une seule clé.[^3]
-- Il existe des modes garantissant une sécurité même lorsque N_bloc dépasse la limite de 2ⁿ⁄² : ces modes sont dit beyond birthday-bound car ils sont sûrs malgré un dépassement de la borne du paradoxe des anniversaires (N_bloc ≥ 2ⁿ⁄²).
+> **Information**
+> - De nombreux modes, tels que le mode CBC (voir annexe A.1.1.1), ne sont sûrs que si l'on traite significativement moins de 2ⁿ⁄² blocs de messages avec la même clé, où n désigne la taille en bits du bloc.
+> - Pour garantir la confidentialité des informations, un mode opératoire de chiffrement ne doit pas être déterministe. Cela permet notamment d'éviter que le chiffrement d'un même message fournisse le même chiffré. L'emploi d'un vecteur d'initialisation (IV[^2]) et d'un mode opératoire adapté permet de résoudre ce problème. Le guide de sélection d'algorithmes cryptographiques [3] fournit des exemples de tels modes opératoires.
+> - Le besoin de confidentialité est souvent associé à un besoin d'intégrité, même si ce dernier semble parfois moins évident à première vue. En particulier, aucun des modes opératoires de chiffrement classiques (CBC, OFB, CFB, CTR) n'apporte la moindre protection en intégrité (voir annexe A.1.2). Il existe essentiellement deux manières d'obtenir conjointement des propriétés de confidentialité et d'intégrité : soit par une combinaison de mécanismes de chiffrement et d'intégrité utilisés avec des clés différentes, soit par un mode opératoire de chiffrement authentifié paramétré par une seule clé.[^3]
+> - Il existe des modes garantissant une sécurité même lorsque N_bloc dépasse la limite de 2ⁿ⁄² : ces modes sont dit beyond birthday-bound car ils sont sûrs malgré un dépassement de la borne du paradoxe des anniversaires (N_bloc ≥ 2ⁿ⁄²).
 
 **Mécanismes conformes**
 
@@ -229,9 +224,8 @@ RecoChiffFlot :
 1. Il est recommandé d'employer des mécanismes de chiffrement par flot utilisant un état interne d'au moins 256 bits.
 2. Il est recommandé de compléter l'emploi d'un mécanisme de chiffrement par flot par un mécanisme d'intégrité.
 
-**Information**
-
-Les chiffrés produits par un mécanisme de chiffrement par flot sont facilement malléables, en ce sens qu'inverser un bit de chiffré induit une inversion de bit correspondant du clair. Sans mécanisme d'intégrité complémentaire, cette malléabilité peut être exploitée par un attaquant pour modifier le clair de manière contrôlée.
+> **Information**
+> Les chiffrés produits par un mécanisme de chiffrement par flot sont facilement malléables, en ce sens qu'inverser un bit de chiffré induit une inversion de bit correspondant du clair. Sans mécanisme d'intégrité complémentaire, cette malléabilité peut être exploitée par un attaquant pour modifier le clair de manière contrôlée.
 
 **Mécanisme conforme**
 
@@ -270,14 +264,13 @@ RèglePQMAC : Lorsqu'une sécurité post-quantique est visée et qu'un mécanism
 
 RecoPQMAC : Lorsqu'une sécurité post-quantique est visée et qu'un mécanisme d'intégrité est basé sur une primitive sous-jacente, il est recommandé que celle-ci soit conforme aux recommandations post-quantiques afférentes.
 
-**Information**
-
-- Contrairement au mode opératoire de chiffrement CBC, le mécanisme d'intégrité CBC-MAC fixe l'IV à zéro. Il est possible de construire des contrefaçons si CBC-MAC est utilisé comme le mode de chiffrement CBC, avec un IV variable.
-- Il est important de prendre en considération les capacités d'un éventuel attaquant à observer des motifs d'intégrité mais également à en obtenir pour des messages de son choix.
-- De nombreux mécanismes d'intégrité, tels que CMAC ou GMAC, ne sont sûrs que si l'on traite au plus de l'ordre de 2ⁿ⁄² blocs de messages clairs, où n désigne la taille en bits du bloc.
-- Dans certains mécanismes d'intégrité, tels que GMAC, la probabilité de forger l'empreinte d'un message augmente avec sa longueur. La règle RègleMAC.3 requiert une empreinte d'au moins 128 bits pour ces mécanismes, afin de conserver une marge de sécurité convenable pour de longs messages.
-- Un mécanisme d'intégrité vient souvent en complément d'un mécanisme assurant la confidentialité. La composition de deux mécanismes cryptographiques n'est jamais simple et doit être réalisée avec soin. À titre d'exemple, il est possible en associant un très bon chiffrement avec un très bon mécanisme d'intégrité de perdre la propriété de confidentialité.
-- Le mécanisme d'intégrité HMAC utilise une fonction de hachage cryptographique pour laquelle une résistance en collision n'est pas requise. Lorsqu'une résistance post-quantique est visée, il est donc suffisant que cette fonction de hachage produise des empreintes de 256 bits pour satisfaire à la fois la règle RèglePQMAC et la recommandation RecoPQMAC.
+> **Information**
+> - Contrairement au mode opératoire de chiffrement CBC, le mécanisme d'intégrité CBC-MAC fixe l'IV à zéro. Il est possible de construire des contrefaçons si CBC-MAC est utilisé comme le mode de chiffrement CBC, avec un IV variable.
+> - Il est important de prendre en considération les capacités d'un éventuel attaquant à observer des motifs d'intégrité mais également à en obtenir pour des messages de son choix.
+> - De nombreux mécanismes d'intégrité, tels que CMAC ou GMAC, ne sont sûrs que si l'on traite au plus de l'ordre de 2ⁿ⁄² blocs de messages clairs, où n désigne la taille en bits du bloc.
+> - Dans certains mécanismes d'intégrité, tels que GMAC, la probabilité de forger l'empreinte d'un message augmente avec sa longueur. La règle RègleMAC.3 requiert une empreinte d'au moins 128 bits pour ces mécanismes, afin de conserver une marge de sécurité convenable pour de longs messages.
+> - Un mécanisme d'intégrité vient souvent en complément d'un mécanisme assurant la confidentialité. La composition de deux mécanismes cryptographiques n'est jamais simple et doit être réalisée avec soin. À titre d'exemple, il est possible en associant un très bon chiffrement avec un très bon mécanisme d'intégrité de perdre la propriété de confidentialité.
+> - Le mécanisme d'intégrité HMAC utilise une fonction de hachage cryptographique pour laquelle une résistance en collision n'est pas requise. Lorsqu'une résistance post-quantique est visée, il est donc suffisant que cette fonction de hachage produise des empreintes de 256 bits pour satisfaire à la fois la règle RèglePQMAC et la recommandation RecoPQMAC.
 
 **Mécanismes conformes**
 
@@ -314,12 +307,11 @@ RecoHachage : Il est déconseillé d'employer une fonction de hachage cryptograp
 
 RecoPQHachage : Lorsqu'une sécurité post-quantique est visée, il est recommandé d'utiliser une fonction de hachage cryptographique dont les empreintes ont une taille d'au moins 384 bits.
 
-**Information**
-
-- Une taille d'empreinte d'au moins 256 bits garantit qu'il n'existe pas d'attaque générique en collision de complexité significativement inférieure à 2¹²⁸ opérations.
-- Une attaque en collision de complexité pratique contre une fonction de hachage cryptographique est particulièrement critique. En effet, des collisions peuvent être calculées une fois puis utilisées à plusieurs reprises par divers acteurs à des fins malveillantes. Dans le cas de SHA-1, une collision a été calculée en pratique en environ 2⁶³ calculs d'empreinte et publiée en 2017 [33].
-- Selon le type de mémoire quantique utilisé, les meilleures attaques quantiques de recherche d'une collision contre une fonction de hachage cryptographique produisant des empreintes de h bits ont des complexités de 2ʰ⁄³ et 2²ʰ⁄⁵ opérations. Pour une valeur de h = 256 bits, cela engendre des attaques demandant environ 2⁸⁵ opérations quantiques dans un modèle de calcul extrêmement exigeant, ou 2¹⁰² opérations quantiques dans un modèle moins contraignant. Indépendamment du modèle, l'accélération quantique de la recherche de collisions est fortement limitée par la profondeur du circuit quantique disponible. Ainsi, l'emploi de fonctions de hachage avec 256 bits de sortie peut être présumé suffisant pour que les attaques quantiques de recherche de collisions soient inopérantes à assez long terme. Toutefois, la recommandation RecoPQHachage pourrait devenir une règle post-quantique en cas d'évolutions majeures des technologies de calcul quantique ou de l'algorithmique quantique.
-- Pour une fonction de hachage cryptographique utilisée à l'intérieur de mécanismes de signature post-quantique fondés sur le hachage reconnus par la communauté académique et pour laquelle une résistance en collision n'est pas requise, la taille minimale des empreintes produites est de 128 bits pour résister aux attaques classiques. Lorsqu'une sécurité post-quantique est visée, il est recommandé que les empreintes aient une taille d'au moins 192 bits.
+> **Information**
+> - Une taille d'empreinte d'au moins 256 bits garantit qu'il n'existe pas d'attaque générique en collision de complexité significativement inférieure à 2¹²⁸ opérations.
+> - Une attaque en collision de complexité pratique contre une fonction de hachage cryptographique est particulièrement critique. En effet, des collisions peuvent être calculées une fois puis utilisées à plusieurs reprises par divers acteurs à des fins malveillantes. Dans le cas de SHA-1, une collision a été calculée en pratique en environ 2⁶³ calculs d'empreinte et publiée en 2017 [33].
+> - Selon le type de mémoire quantique utilisé, les meilleures attaques quantiques de recherche d'une collision contre une fonction de hachage cryptographique produisant des empreintes de h bits ont des complexités de 2ʰ⁄³ et 2²ʰ⁄⁵ opérations. Pour une valeur de h = 256 bits, cela engendre des attaques demandant environ 2⁸⁵ opérations quantiques dans un modèle de calcul extrêmement exigeant, ou 2¹⁰² opérations quantiques dans un modèle moins contraignant. Indépendamment du modèle, l'accélération quantique de la recherche de collisions est fortement limitée par la profondeur du circuit quantique disponible. Ainsi, l'emploi de fonctions de hachage avec 256 bits de sortie peut être présumé suffisant pour que les attaques quantiques de recherche de collisions soient inopérantes à assez long terme. Toutefois, la recommandation RecoPQHachage pourrait devenir une règle post-quantique en cas d'évolutions majeures des technologies de calcul quantique ou de l'algorithmique quantique.
+> - Pour une fonction de hachage cryptographique utilisée à l'intérieur de mécanismes de signature post-quantique fondés sur le hachage reconnus par la communauté académique et pour laquelle une résistance en collision n'est pas requise, la taille minimale des empreintes produites est de 128 bits pour résister aux attaques classiques. Lorsqu'une sécurité post-quantique est visée, il est recommandé que les empreintes aient une taille d'au moins 192 bits.
 
 **Mécanismes conformes**
 
@@ -366,10 +358,9 @@ RecoPQXOF :
 1. Lorsqu'une sécurité post-quantique est visée et pour des empreintes de h bits, il est recommandé d'employer une XOF contre laquelle il n'existe aucune attaque quantique permettant de trouver une collision nécessitant un nombre d'opérations N_op inférieur à min(2ʰ⁄³, 2¹²⁸) calculs d'empreinte et une profondeur N_prof inférieure à 2⁶⁴.
 2. Lorsqu'une sécurité post-quantique est visée et pour des empreintes de h bits, il est recommandé d'employer une XOF contre laquelle il n'existe aucune attaque quantique permettant de trouver une préimage nécessitant un nombre d'opérations N_op inférieur à min(2ʰ⁄², 2¹²⁸) calculs d'empreinte et une profondeur N_prof inférieure à 2⁶⁴.
 
-**Information**
-
-- Les règles de sécurité des XOF et des fonctions de hachage ne coïncident pas. En effet, pour être conforme aux règles du référentiel, une fonction de hachage cryptographique doit avoir une résistance en préimage deux fois supérieure à la résistance en collision, alors qu'une XOF doit satisfaire le même niveau de sécurité pour la collision et le préimage. Cela est dû aux principes de conception de certaines familles de XOF comme SHAKE.
-- Il est possible d'utiliser une XOF comme une fonction de hachage en fixant la taille de ses sorties. Il convient toutefois de faire attention aux points suivants. D'une part, de telles fonctions de hachage peuvent produire des sorties reliées, lorsque seule la taille d'empreinte varie. D'autre part, une XOF conforme au référentiel peut produire une fonction de hachage non conforme, comme détaillé dans la remarque précédente. Par exemple, SHAKE-128 avec 256 bits de sortie ne constitue pas une fonction de hachage conforme au référentiel.
+> **Information**
+> - Les règles de sécurité des XOF et des fonctions de hachage ne coïncident pas. En effet, pour être conforme aux règles du référentiel, une fonction de hachage cryptographique doit avoir une résistance en préimage deux fois supérieure à la résistance en collision, alors qu'une XOF doit satisfaire le même niveau de sécurité pour la collision et le préimage. Cela est dû aux principes de conception de certaines familles de XOF comme SHAKE.
+> - Il est possible d'utiliser une XOF comme une fonction de hachage en fixant la taille de ses sorties. Il convient toutefois de faire attention aux points suivants. D'une part, de telles fonctions de hachage peuvent produire des sorties reliées, lorsque seule la taille d'empreinte varie. D'autre part, une XOF conforme au référentiel peut produire une fonction de hachage non conforme, comme détaillé dans la remarque précédente. Par exemple, SHAKE-128 avec 256 bits de sortie ne constitue pas une fonction de hachage conforme au référentiel.
 
 **Mécanismes conformes**
 
@@ -408,10 +399,9 @@ On appellera mécanisme post-quantique tout mécanisme asymétrique satisfaisant
 - Les problèmes classiques de la factorisation et du logarithme discret (dans certains groupes multiplicatifs ou dans le groupe des points de certaines courbes elliptiques) sont résolus en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Les mécanismes dont la sécurité repose sur ces problèmes uniquement ne respectent pas la règle RèglePQSécuAsym.
 - Les mécanismes dont la sécurité repose uniquement sur les problèmes de réseaux euclidiens de l'apprentissage avec erreurs et de la solution entière courte définis dans la section 2.2.1.3 ne sont pas conformes à la règle RègleSécuAsym.
 
-**Information**
-
-- La plupart des problèmes post-quantiques ont attiré l'attention de la communauté académique de façon relativement récente, et il est donc plus difficile de disposer d'un recul important sur leur dimensionnement, leur conversion en primitives cryptographiques, ou sur les écueils à éviter lors de l'implémentation de celles-ci.
-- Un produit visant une sécurité post-quantique doit satisfaire les règles RègleSécuAsym et RèglePQSécuAsym, afin d'assurer une non-régression de la sécurité. Pourtant, aucun problème mathématique ne peut être à ce jour considéré comme satisfaisant les deux règles simultanément. Il est cependant possible d'utiliser certains modes d'hybridation, qui combinent un mécanisme post-quantique avec un mécanisme classique (symétrique ou asymétrique conforme à la règle RègleSécuAsym) et produisent un mécanisme asymétrique satisfaisant les règles RègleSécuAsym et RèglePQSécuAsym. Le coût de la partie classique d'un mode d'hybridation (en particulier en termes de volume de communications) sera souvent marginal, alors que cette partie joue un rôle central dans l'assurance de sécurité classique.
+> **Information**
+> - La plupart des problèmes post-quantiques ont attiré l'attention de la communauté académique de façon relativement récente, et il est donc plus difficile de disposer d'un recul important sur leur dimensionnement, leur conversion en primitives cryptographiques, ou sur les écueils à éviter lors de l'implémentation de celles-ci.
+> - Un produit visant une sécurité post-quantique doit satisfaire les règles RègleSécuAsym et RèglePQSécuAsym, afin d'assurer une non-régression de la sécurité. Pourtant, aucun problème mathématique ne peut être à ce jour considéré comme satisfaisant les deux règles simultanément. Il est cependant possible d'utiliser certains modes d'hybridation, qui combinent un mécanisme post-quantique avec un mécanisme classique (symétrique ou asymétrique conforme à la règle RègleSécuAsym) et produisent un mécanisme asymétrique satisfaisant les règles RègleSécuAsym et RèglePQSécuAsym. Le coût de la partie classique d'un mode d'hybridation (en particulier en termes de volume de communications) sera souvent marginal, alors que cette partie joue un rôle central dans l'assurance de sécurité classique.
 
 **Modes d'hybridation conformes**
 
@@ -454,14 +444,13 @@ RecoFactorisation :
 2. Il est recommandé, pour toute application, d'employer des exposants publics strictement supérieurs à 2¹⁶ = 65536 et de taille maximale 256 bits.
 3. Il est recommandé que les nombres premiers constitutifs du module soient de même taille.
 
-**Information**
-
-- Le record public de factorisation (remontant à 2020) est de 829 bits. La taille de module de 1024 bits (encore occasionnellement rencontrée) est donc en deçà d'une marge de sécurité raisonnable. En revanche, compte tenu de la complexité des algorithmes connus pour factoriser de grands entiers, une taille de 3000 bits (en pratique, 3072 bits) donnerait une sécurité de même ordre de grandeur que celle d'une clé symétrique de 128 bits, et donc suffisante. Par conséquent, l'emploi de modules de 1024 bits est considéré comme une prise de risque incompatible avec des critères de sécurité raisonnables.
-- L'annexe B.2 fournit des informations complémentaires sur les analyses liées au problème de la factorisation.
-- L'emploi d'exposants publics très petits, tels que l'exposant 3, est également à proscrire dans le cas du chiffrement à cause des attaques existantes [13]. Plus généralement, pour toute application, l'emploi de tels exposants est déconseillé pour des raisons de sécurité.
-- L'emploi d'exposants secrets particuliers (comme des exposants secrets petits par exemple) afin d'améliorer les performances est à proscrire. En revanche, l'emploi d'exposants publics particuliers, dans les limites de la remarque précédente, est possible : en pratique, l'exposant public généralement utilisé est e = 65537.
-- L'emploi de nombres premiers p et q trop proches ou de tailles trop différentes peut compromettre la sécurité du système. Il faut également éviter des valeurs possédant des propriétés particulières comme l'absence d'un grand facteur premier dans la décomposition de p ± 1 ou q ± 1. Pour éviter ces problèmes, il faut choisir p et q aléatoirement uniformément parmi les nombres premiers de taille égale à la moitié de la taille du module, éventuellement sous la condition supplémentaire que p ± 1 et q ± 1 aient de grands diviseurs premiers.
-- Le problème de la factorisation est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
+> **Information**
+> - Le record public de factorisation (remontant à 2020) est de 829 bits. La taille de module de 1024 bits (encore occasionnellement rencontrée) est donc en deçà d'une marge de sécurité raisonnable. En revanche, compte tenu de la complexité des algorithmes connus pour factoriser de grands entiers, une taille de 3000 bits (en pratique, 3072 bits) donnerait une sécurité de même ordre de grandeur que celle d'une clé symétrique de 128 bits, et donc suffisante. Par conséquent, l'emploi de modules de 1024 bits est considéré comme une prise de risque incompatible avec des critères de sécurité raisonnables.
+> - L'annexe B.2 fournit des informations complémentaires sur les analyses liées au problème de la factorisation.
+> - L'emploi d'exposants publics très petits, tels que l'exposant 3, est également à proscrire dans le cas du chiffrement à cause des attaques existantes [13]. Plus généralement, pour toute application, l'emploi de tels exposants est déconseillé pour des raisons de sécurité.
+> - L'emploi d'exposants secrets particuliers (comme des exposants secrets petits par exemple) afin d'améliorer les performances est à proscrire. En revanche, l'emploi d'exposants publics particuliers, dans les limites de la remarque précédente, est possible : en pratique, l'exposant public généralement utilisé est e = 65537.
+> - L'emploi de nombres premiers p et q trop proches ou de tailles trop différentes peut compromettre la sécurité du système. Il faut également éviter des valeurs possédant des propriétés particulières comme l'absence d'un grand facteur premier dans la décomposition de p ± 1 ou q ± 1. Pour éviter ces problèmes, il faut choisir p et q aléatoirement uniformément parmi les nombres premiers de taille égale à la moitié de la taille du module, éventuellement sous la condition supplémentaire que p ± 1 et q ± 1 aient de grands diviseurs premiers.
+> - Le problème de la factorisation est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
 
 ##### 2.2.1.2 Logarithme discret
 
@@ -490,12 +479,11 @@ RecoLogDiscretGFp :
 1. Il est recommandé d'employer des modules premiers d'au moins 3072 bits, même pour une utilisation ne devant pas dépasser 2030.
 2. Il est recommandé d'employer des sous-groupes dont l'ordre est premier.
 
-**Information**
-
-- Le problème du logarithme discret dans GF(p) semble avoir une complexité comparable à celle de la factorisation. Des méthodes similaires s'appliquent à la résolution des deux problèmes et il est raisonnable de penser qu'une avancée majeure dans la résolution du problème de la factorisation s'accompagnerait d'une avancée semblable dans celui du logarithme discret. Il est par conséquent naturel d'appliquer des règles identiques pour les deux problèmes.
-- Le problème du logarithme discret semble cependant légèrement plus difficile en pratique, certaines phases de calcul étant plus délicates que pour la factorisation, les records de calcul (voir annexe B) mettent en évidence un décalage compris entre 100 et 200 bits mais on peut se demander si une telle différence ne provient pas en partie du plus grand prestige promis à un record en matière de factorisation.
-- Si l'ordre d'un sous-groupe n'est pas premier mais possède un petit facteur premier (dans le pire des cas, 2), le problème Diffie–Hellman décisionnel dans ce sous-groupe peut être résolu avec une probabilité non négligeable. Ceci peut être très problématique, notamment dans des mécanismes de chiffrement de type ElGamal.
-- Le problème du logarithme discret dans GF(p) est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
+> **Information**
+> - Le problème du logarithme discret dans GF(p) semble avoir une complexité comparable à celle de la factorisation. Des méthodes similaires s'appliquent à la résolution des deux problèmes et il est raisonnable de penser qu'une avancée majeure dans la résolution du problème de la factorisation s'accompagnerait d'une avancée semblable dans celui du logarithme discret. Il est par conséquent naturel d'appliquer des règles identiques pour les deux problèmes.
+> - Le problème du logarithme discret semble cependant légèrement plus difficile en pratique, certaines phases de calcul étant plus délicates que pour la factorisation, les records de calcul (voir annexe B) mettent en évidence un décalage compris entre 100 et 200 bits mais on peut se demander si une telle différence ne provient pas en partie du plus grand prestige promis à un record en matière de factorisation.
+> - Si l'ordre d'un sous-groupe n'est pas premier mais possède un petit facteur premier (dans le pire des cas, 2), le problème Diffie–Hellman décisionnel dans ce sous-groupe peut être résolu avec une probabilité non négligeable. Ceci peut être très problématique, notamment dans des mécanismes de chiffrement de type ElGamal.
+> - Le problème du logarithme discret dans GF(p) est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
 
 **Logarithme discret sur les courbes elliptiques définies sur GF(p).** Il est également possible de définir un problème de logarithme discret dans des structures plus complexes pour lesquelles aucun algorithme classique plus efficace que les méthodes génériques de calcul de logarithme discret n'est connu. C'est en particulier aujourd'hui le cas des courbes elliptiques qui sont définies sur un corps de base pouvant être, en pratique, premier (GF(p)) ou binaire (GF(2ⁿ)).
 
@@ -510,12 +498,11 @@ RègleCourbeElliptiqueGFp :
 
 RecoCourbeElliptiqueGFp : Il est recommandé d'employer des sous-groupes dont l'ordre est premier.
 
-**Information**
-
-- Le problème du logarithme discret sur courbe elliptique permet d'obtenir, pour des tailles de paramètres réduites, une sécurité classique comparable à celle exigée pour des primitives symétriques.
-- En cas d'utilisation de courbes généralement qualifiées de « particulières », la sécurité peut être sérieusement dégradée. Le problème mathématique sous-jacent peut notamment être ramené à un problème de calcul de logarithme discret dans un corps fini et non plus sur une courbe elliptique. Dans ce cas, les règles relatives à ce problème s'appliquent bien évidemment. Par exemple, dans le cadre d'un mécanisme utilisant les couplages – pour lequel l'utilisation de courbes « particulières » est nécessaire – le choix desdites courbes devra être fait avec soin. En particulier, les préconisations de la section 2.2.1.2 concernant la difficulté du logarithme discret devront être prises en compte pour le choix du groupe multiplicatif dans lequel le couplage prend ses valeurs.
-- La raison de recommander un sous-groupe d'ordre premier est encore une fois que si l'ordre d'un sous-groupe n'est pas premier mais un petit multiple (dans le pire cas, le produit par 2) d'un grand premier, le problème Diffie–Hellman décisionnel dans ce sous-groupe peut être résolu avec une probabilité non négligeable.
-- Le problème du logarithme discret sur les courbes elliptiques définies sur GF(p) est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
+> **Information**
+> - Le problème du logarithme discret sur courbe elliptique permet d'obtenir, pour des tailles de paramètres réduites, une sécurité classique comparable à celle exigée pour des primitives symétriques.
+> - En cas d'utilisation de courbes généralement qualifiées de « particulières », la sécurité peut être sérieusement dégradée. Le problème mathématique sous-jacent peut notamment être ramené à un problème de calcul de logarithme discret dans un corps fini et non plus sur une courbe elliptique. Dans ce cas, les règles relatives à ce problème s'appliquent bien évidemment. Par exemple, dans le cadre d'un mécanisme utilisant les couplages – pour lequel l'utilisation de courbes « particulières » est nécessaire – le choix desdites courbes devra être fait avec soin. En particulier, les préconisations de la section 2.2.1.2 concernant la difficulté du logarithme discret devront être prises en compte pour le choix du groupe multiplicatif dans lequel le couplage prend ses valeurs.
+> - La raison de recommander un sous-groupe d'ordre premier est encore une fois que si l'ordre d'un sous-groupe n'est pas premier mais un petit multiple (dans le pire cas, le produit par 2) d'un grand premier, le problème Diffie–Hellman décisionnel dans ce sous-groupe peut être résolu avec une probabilité non négligeable.
+> - Le problème du logarithme discret sur les courbes elliptiques définies sur GF(p) est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
 
 **Mécanismes conformes**
 
@@ -536,11 +523,10 @@ RègleCourbeElliptiqueGF2n :
 
 RecoCourbeElliptiqueGF2n : Il est recommandé d'employer des sous-groupes dont l'ordre est premier.
 
-**Information**
-
-- L'emploi de n composé réduit considérablement la difficulté du calcul de logarithme discret et affaiblit donc le mécanisme correspondant.
-- Les courbes elliptiques définies sur GF(p) ne sont pas différenciées de celles définies sur GF(2ⁿ).
-- Le problème du logarithme discret sur les courbes elliptiques définies sur GF(2ⁿ) est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
+> **Information**
+> - L'emploi de n composé réduit considérablement la difficulté du calcul de logarithme discret et affaiblit donc le mécanisme correspondant.
+> - Les courbes elliptiques définies sur GF(p) ne sont pas différenciées de celles définies sur GF(2ⁿ).
+> - Le problème du logarithme discret sur les courbes elliptiques définies sur GF(2ⁿ) est résolu en temps polynomial par un adversaire quantique utilisant l'algorithme de Shor [32]. Il ne fournit aucune sécurité post-quantique.
 
 **Mécanisme conforme**
 
@@ -566,12 +552,11 @@ RecoPQRéseauEuclidien :
 1. Il est recommandé que les paramètres de (M)LWE soient tels que la complexité de la meilleure attaque quantique connue soit au moins aussi élevée que celle de la résolution de SVP dans un réseau générique de dimension 600.
 2. Il est recommandé que les paramètres de (M)SIS soient tels que la complexité de la meilleure attaque quantique connue soit au moins aussi élevée que celle de la résolution de SVP dans un réseau générique de dimension 600.
 
-**Information**
-
-- Les problèmes de réseaux euclidiens ont un espace de paramètres bien plus grand que les problèmes fondés sur la théorie des nombres. En effet, pour paramétrer le problème LWE, il faut choisir : les deux dimensions de la matrice définissant le système, le module, la distribution du secret ainsi que la distribution du bruit ajouté aux équations. L'interaction entre ces paramètres est complexe, et les jeux de paramètres proposés par les standards prennent en général en compte toutes les attaques connues, même celles fonctionnant dans des régimes spécifiques.
-- Les algorithmes fondés sur les réseaux euclidiens ont pour but d'apporter une sécurité post-quantique. À ce titre, il est crucial de prendre en compte leur sécurité contre un adversaire quantique, contrairement aux problèmes fondés sur la théorie des nombres qui n'apportent qu'une sécurité pré-quantique.
-- Compte tenu des meilleures attaques quantiques connues pour résoudre SVP [12] combinées avec des techniques de réduction de la dimension du problème [18], un problème SVP en dimension 400, respectivement 600, requiert un calcul quantique de complexité en temps estimé à au moins 2⁹⁴, respectivement 2¹⁴³. Cependant, cette estimation néglige les facteurs polynomiaux de l'attaque, qui sont difficiles à calculer précisément, et sous-estime donc largement sa complexité.
-- La résolution de SVP est une étape répétée à de nombreuses reprises lors de l'exécution de l'algorithme BKZ, et donc au cours de la résolution des problèmes (M)LWE et (M)SIS. Cependant, il reste de nombreux points d'ombre sur les heuristiques utilisées pendant ces résolutions, notamment dans le cas de l'attaque dite “duale” contre LWE [11, 19, 28]. De plus, l'optimisation de l'algorithme BKZ est toujours à l'étude dans la communauté académique [1]. De manière conservatrice, la règle considère que la complexité de ces attaques est équivalente à celle d'une seule résolution de SVP.
+> **Information**
+> - Les problèmes de réseaux euclidiens ont un espace de paramètres bien plus grand que les problèmes fondés sur la théorie des nombres. En effet, pour paramétrer le problème LWE, il faut choisir : les deux dimensions de la matrice définissant le système, le module, la distribution du secret ainsi que la distribution du bruit ajouté aux équations. L'interaction entre ces paramètres est complexe, et les jeux de paramètres proposés par les standards prennent en général en compte toutes les attaques connues, même celles fonctionnant dans des régimes spécifiques.
+> - Les algorithmes fondés sur les réseaux euclidiens ont pour but d'apporter une sécurité post-quantique. À ce titre, il est crucial de prendre en compte leur sécurité contre un adversaire quantique, contrairement aux problèmes fondés sur la théorie des nombres qui n'apportent qu'une sécurité pré-quantique.
+> - Compte tenu des meilleures attaques quantiques connues pour résoudre SVP [12] combinées avec des techniques de réduction de la dimension du problème [18], un problème SVP en dimension 400, respectivement 600, requiert un calcul quantique de complexité en temps estimé à au moins 2⁹⁴, respectivement 2¹⁴³. Cependant, cette estimation néglige les facteurs polynomiaux de l'attaque, qui sont difficiles à calculer précisément, et sous-estime donc largement sa complexité.
+> - La résolution de SVP est une étape répétée à de nombreuses reprises lors de l'exécution de l'algorithme BKZ, et donc au cours de la résolution des problèmes (M)LWE et (M)SIS. Cependant, il reste de nombreux points d'ombre sur les heuristiques utilisées pendant ces résolutions, notamment dans le cas de l'attaque dite “duale” contre LWE [11, 19, 28]. De plus, l'optimisation de l'algorithme BKZ est toujours à l'étude dans la communauté académique [1]. De manière conservatrice, la règle considère que la complexité de ces attaques est équivalente à celle d'une seule résolution de SVP.
 
 #### 2.2.2 Encapsulation de clé et chiffrement asymétrique
 
@@ -594,10 +579,9 @@ RecoConfidentialitéAsym :
 1. Il est recommandé d'employer des mécanismes disposant d'une preuve de sécurité dans un modèle d'adversaire pertinent.
 2. En cas d'hybridation entre deux mécanismes, il est recommandé qu'ils disposent tous deux d'une preuve de sécurité dans le même modèle d'adversaire. Il est recommandé que le mode d'hybridation fournisse une sécurité contre le type d'adversaire le plus fort que les deux mécanismes supportent.
 
-**Information**
-
-- L'existence d'une preuve de sécurité apporte des garanties importantes sur la résistance du mécanisme.
-- L'emploi d'un mode d'hybridation cohérent avec les mécanismes sous-jacents permet d'éviter l'emploi du mécanisme par mégarde dans un contexte où des attaques seraient possibles en raison d'un mode d'hybridation dégradant la sécurité.
+> **Information**
+> - L'existence d'une preuve de sécurité apporte des garanties importantes sur la résistance du mécanisme.
+> - L'emploi d'un mode d'hybridation cohérent avec les mécanismes sous-jacents permet d'éviter l'emploi du mécanisme par mégarde dans un contexte où des attaques seraient possibles en raison d'un mode d'hybridation dégradant la sécurité.
 
 **Mécanismes conformes**
 
@@ -626,11 +610,10 @@ RecoSignature :
 1. Il est recommandé d'employer des mécanismes de signature numérique disposant d'une preuve de sécurité dans un modèle d'adversaire pertinent.
 2. En cas d'hybridation entre deux mécanismes de signature numérique, il est recommandé qu'ils disposent tous deux d'une preuve de sécurité dans le même modèle d'adversaire. Il est recommandé que le mode d'hybridation possède les mêmes propriétés additionnelles que les deux mécanismes.
 
-**Information**
-
-- L'existence d'une preuve de sécurité apporte des garanties importantes sur la résistance du mécanisme.
-- Il est courant de hacher un message avant de le signer. Dans ce cas, le niveau de robustesse de la fonction de hachage utilisée (voir section 2.1.4) doit être en accord avec le niveau de robustesse souhaité pour le mécanisme de signature.
-- L'emploi d'un mode d'hybridation cohérent avec les mécanismes sous-jacents permet d'éviter l'apparition d'attaques qui seraient dues à une absence de propriétés additionnelles de ce dernier.
+> **Information**
+> - L'existence d'une preuve de sécurité apporte des garanties importantes sur la résistance du mécanisme.
+> - Il est courant de hacher un message avant de le signer. Dans ce cas, le niveau de robustesse de la fonction de hachage utilisée (voir section 2.1.4) doit être en accord avec le niveau de robustesse souhaité pour le mécanisme de signature.
+> - L'emploi d'un mode d'hybridation cohérent avec les mécanismes sous-jacents permet d'éviter l'apparition d'attaques qui seraient dues à une absence de propriétés additionnelles de ce dernier.
 
 **Mécanismes conformes**
 
@@ -645,16 +628,14 @@ RecoSignature :
 
 [^10]: RSA-SSA-PSS : “RSA Signature Scheme with Appendix – Provably Secure encoding method for digital Signatures”.
 
-**Attention**
+> **Attention**
+> Certains contextes et protocoles utilisent des signatures de telle manière que la simple résistance à la contrefaçon ne suffit pas à garantir la sécurité du système. Celle-ci peut cependant être garantie si la signature vérifie une ou plusieurs propriétés additionnelles telles que la sécurité forte en contrefaçon, la propriété exclusive, la signature liée au message ou la non-resignabilité. Ces propriété additionnelles sont rappelées en annexe A.2.3.
 
-Certains contextes et protocoles utilisent des signatures de telle manière que la simple résistance à la contrefaçon ne suffit pas à garantir la sécurité du système. Celle-ci peut cependant être garantie si la signature vérifie une ou plusieurs propriétés additionnelles telles que la sécurité forte en contrefaçon, la propriété exclusive, la signature liée au message ou la non-resignabilité. Ces propriété additionnelles sont rappelées en annexe A.2.3.
-
-**Information**
-
-- L'utilisation du mécanisme de signature numérique ECDSA dans le protocole Bitcoin crée une vulnérabilité permettant à un attaquant d'utiliser deux fois le même jeton, en raison de l'absence de sécurité forte en contrefaçon de la signature [26]. Des contre-mesures spécifiques doivent être implémentées dans le protocole pour corriger cette vulnérabilité.
-- Le protocole SSH requiert que les signatures satisfassent la sécurité forte en contrefaçon [7]. L'utilisation du mécanisme de signature numérique ECDSA n'est pas compatible avec ce protocole.
-- Une version préliminaire du protocole ACME, utilisé dans Let's Encrypt, un service de fournisseurs de certificats X.509, présentait une vulnérabilité [5] liée à l'utilisation d'une signature (RSA) résistante en contrefaçon, mais ne satisfaisant pas la notion de propriété exclusive. La vulnérabilité a été corrigée en changeant la signature utilisée.
-- Le protocole DRKey est un protocole d'établissement de clés. Il s'avère que ce protocole présente une vulnérabilité liée à l'utilisation de signatures ne satisfaisant pas la propriété de non-resignabilité [25], bien que celles-ci soient résistantes aux attaques en contrefaçon.
+> **Information**
+> - L'utilisation du mécanisme de signature numérique ECDSA dans le protocole Bitcoin crée une vulnérabilité permettant à un attaquant d'utiliser deux fois le même jeton, en raison de l'absence de sécurité forte en contrefaçon de la signature [26]. Des contre-mesures spécifiques doivent être implémentées dans le protocole pour corriger cette vulnérabilité.
+> - Le protocole SSH requiert que les signatures satisfassent la sécurité forte en contrefaçon [7]. L'utilisation du mécanisme de signature numérique ECDSA n'est pas compatible avec ce protocole.
+> - Une version préliminaire du protocole ACME, utilisé dans Let's Encrypt, un service de fournisseurs de certificats X.509, présentait une vulnérabilité [5] liée à l'utilisation d'une signature (RSA) résistante en contrefaçon, mais ne satisfaisant pas la notion de propriété exclusive. La vulnérabilité a été corrigée en changeant la signature utilisée.
+> - Le protocole DRKey est un protocole d'établissement de clés. Il s'avère que ce protocole présente une vulnérabilité liée à l'utilisation de signatures ne satisfaisant pas la propriété de non-resignabilité [25], bien que celles-ci soient résistantes aux attaques en contrefaçon.
 
 #### 2.2.4 Authentification d'entités et établissement de clé
 
@@ -667,10 +648,9 @@ RecoConfidentialitéPersistante :
 1. Il est recommandé que la compromission à un instant donné d'éventuels secrets de long terme n'affecte pas la confidentialité des sessions passées.
 2. Afin de ne pas perdre la propriété de PFS, il est recommandé que tout secret temporaire contribuant à la protection en confidentialité d'un canal sécurisé (secrets éphémères, clé de session, etc.) soit effacé au plus tard à la fin de chaque session de communication.
 
-**Information**
-
-- On peut définir informellement la propriété de PFS comme l'impossibilité d'obtenir quelque information que ce soit sur une clé de session pour un attaquant capable (1) d'observer et/ou perturber les échanges d'établissement de clé au cours de laquelle cette clé de session a été établie entre deux entités et (2) d'accéder, postérieurement à la période de validité de cette clé de session, à l'ensemble des secrets d'une de ces deux entités. Une condition nécessaire pour assurer cette propriété de PFS est de recourir, pour l'établissement des clés symétriques temporaires, à un mécanisme reposant sur l'emploi par les deux entités de secrets éphémères effacés après utilisation. Les clés symétriques temporaires doivent elles-mêmes être effacées par les deux entités à l'échéance de leur période de validité (fin de session).
-- Comme il est rappelé dans l'annexe A.2.4, les mécanismes interactifs d'authentification d'entités et d'établissement de clé reposent en général, au moins partiellement, sur des mécanismes de génération d'aléa, de hachage et de chiffrement ou de signature à clé publique. Les règles et recommandations énoncées dans les sections 2.1.4, 2.2.2, 2.2.3 et 2.3 s'appliquent alors directement. Ces mécanismes peuvent également faire appel à des primitives asymétriques spécifiques, telles que les schémas d'authentification « à divulgation nulle de connaissance » ou l'échange de clés de Diffie-Hellman ; les règles et recommandations énoncées dans la section 2.2.1 s'appliquent alors aux problèmes mathématiques sur lesquels ces primitives reposent. L'évaluation du niveau de robustesse global du mécanisme doit être effectuée avec soin, même si des primitives conformes au référentiel sont employées. Une attention particulière devra notamment être portée à la résistance des mécanismes d'établissement de clé aux attaques par le milieu. L'utilisation conjointe de mécanismes d'établissement de clé et d'authentification d'entité convenablement liés l'un à l'autre peut permettre de se prémunir contre des attaques de ce type.
+> **Information**
+> - On peut définir informellement la propriété de PFS comme l'impossibilité d'obtenir quelque information que ce soit sur une clé de session pour un attaquant capable (1) d'observer et/ou perturber les échanges d'établissement de clé au cours de laquelle cette clé de session a été établie entre deux entités et (2) d'accéder, postérieurement à la période de validité de cette clé de session, à l'ensemble des secrets d'une de ces deux entités. Une condition nécessaire pour assurer cette propriété de PFS est de recourir, pour l'établissement des clés symétriques temporaires, à un mécanisme reposant sur l'emploi par les deux entités de secrets éphémères effacés après utilisation. Les clés symétriques temporaires doivent elles-mêmes être effacées par les deux entités à l'échéance de leur période de validité (fin de session).
+> - Comme il est rappelé dans l'annexe A.2.4, les mécanismes interactifs d'authentification d'entités et d'établissement de clé reposent en général, au moins partiellement, sur des mécanismes de génération d'aléa, de hachage et de chiffrement ou de signature à clé publique. Les règles et recommandations énoncées dans les sections 2.1.4, 2.2.2, 2.2.3 et 2.3 s'appliquent alors directement. Ces mécanismes peuvent également faire appel à des primitives asymétriques spécifiques, telles que les schémas d'authentification « à divulgation nulle de connaissance » ou l'échange de clés de Diffie-Hellman ; les règles et recommandations énoncées dans la section 2.2.1 s'appliquent alors aux problèmes mathématiques sur lesquels ces primitives reposent. L'évaluation du niveau de robustesse global du mécanisme doit être effectuée avec soin, même si des primitives conformes au référentiel sont employées. Une attention particulière devra notamment être portée à la résistance des mécanismes d'établissement de clé aux attaques par le milieu. L'utilisation conjointe de mécanismes d'établissement de clé et d'authentification d'entité convenablement liés l'un à l'autre peut permettre de se prémunir contre des attaques de ce type.
 
 ##### RecoPQConfidentialitéPersistante
 
@@ -686,10 +666,9 @@ L'hybridation de l'échange de clé Diffie-Hellman avec un mécanisme symétriqu
 
 RègleSecretFaibleEntropie : Si un mécanisme d'authentification utilise un secret de faible entropie, il ne doit exister aucun moyen pour un attaquant actif ou passif de procéder à une recherche exhaustive hors-ligne sur ce secret.
 
-**Information**
-
-- Il convient, lorsqu'on étudie la sécurité d'un mécanisme d'authentification, de distinguer les calculs qui peuvent être effectués hors-ligne, c'est-à-dire sans accès à une ressource telle qu'un serveur, et les opérations qui doivent être réalisées en ligne. Il faut également prendre en compte le nombre de ressources susceptibles d'être attaquées.
-- Notons enfin que des attaques fondées sur le paradoxe des anniversaires peuvent également s'appliquer, par exemple si une liste d'empreintes de mots de passe d'accès à un système est disponible.
+> **Information**
+> - Il convient, lorsqu'on étudie la sécurité d'un mécanisme d'authentification, de distinguer les calculs qui peuvent être effectués hors-ligne, c'est-à-dire sans accès à une ressource telle qu'un serveur, et les opérations qui doivent être réalisées en ligne. Il faut également prendre en compte le nombre de ressources susceptibles d'être attaquées.
+> - Notons enfin que des attaques fondées sur le paradoxe des anniversaires peuvent également s'appliquer, par exemple si une liste d'empreintes de mots de passe d'accès à un système est disponible.
 
 ### 2.3 Génération d'aléa cryptographique
 
@@ -720,9 +699,8 @@ Dans le cas des systèmes pouvant être mis hors tension (cas considéré par d�
 
 Finalement, les différents éléments constituant un générateur d'aléa cryptographique peuvent être représentés comme sur la figure 1, étant entendu que tous les composants ne sont pas forcément nécessaires et que le détail des fonctionnalités représentées peut varier d'un système à un autre.
 
-**Information**
-
-Les règles et recommandations applicables aux générateurs d'aléa se fondent sur le constat qu'il est aujourd'hui difficile de fournir une preuve convaincante concernant la qualité de l'aléa issu d'un générateur physique, alors qu'il est relativement aisé de se convaincre de la qualité d'un bon retraitement. Ces règles sont cependant susceptibles d'être revues si des avancées théoriques importantes sont effectuées dans le domaine des générateurs physiques d'aléa.
+> **Information**
+> Les règles et recommandations applicables aux générateurs d'aléa se fondent sur le constat qu'il est aujourd'hui difficile de fournir une preuve convaincante concernant la qualité de l'aléa issu d'un générateur physique, alors qu'il est relativement aisé de se convaincre de la qualité d'un bon retraitement. Ces règles sont cependant susceptibles d'être revues si des avancées théoriques importantes sont effectuées dans le domaine des générateurs physiques d'aléa.
 
 #### 2.3.1 Architecture d'un générateur d'aléa
 
@@ -741,14 +719,13 @@ RègleArchiGénAléa :
 
 RecoArchiGénAléa : Il est recommandé d'utiliser un retraitement avec un état interne d'au moins 256 bits, une mémoire non volatile et une source d'aléa rafraîchissant régulièrement l'état interne du générateur.
 
-**Information**
-
-- L'emploi d'un générateur physique non retraité est exclu. De même, l'emploi de retraitements élémentaires (« lissages »), ou dont l'état interne est trop petit est jugé insuffisant.
-- Un retraitement algorithmique est, par nature, très différent d'un générateur physique d'aléa. En effet, le retraitement est un algorithme déterministe qui ne « génère » pas d'aléa mais uniquement des suites de bits indistinguables de suites réellement aléatoires en partant d'une graine aléatoire de taille suffisante. A l'instar d'autres mécanismes cryptographiques, la sécurité d'un retraitement algorithmique peut être étudiée sous l'hypothèse d'une bonne initialisation et de la robustesse des primitives cryptographique qu'il met en œuvre.
-- Le bon fonctionnement du retraitement algorithmique peut facilement être contrôlé, à l'instar de tout autre mécanisme déterministe cryptographique. Il y a là une différence majeure avec les générateurs physiques d'aléa pour lesquels il est tout juste possible de contrôler qu'ils ne sont pas dans un état de panne évident au moyen de tests statistiques. En particulier, utiliser des tests statistiques de panne à la sortie du retraitement algorithmique est non seulement inutile mais peut même s'avérer dangereux pour la sécurité. Par ailleurs, il convient d'appliquer les mêmes règles d'implémentation aux algorithmes de retraitement que pour tout autre mécanisme cryptographique.
-- Par rafraîchissement de l'état interne, on entend le calcul d'un nouvel état interne combinant l'ancien état et des données aléatoires externes. (Il ne s'agit donc pas d'une simple réinitialisation.) En cas de source continue d'aléa, le rafraîchissement est souvent combiné à l'avancement.
-- Dans le cas où le retraitement utilise des clés secrètes, celles-ci sont considérées comme faisant partie de l'état interne, en particulier pour le calcul de sa taille.
-- La méthodologie d'évaluation des générateurs d'aléas physiques AIS31 définie par le BSI [10] est basée sur l'établissement d'un modèle stochastique décrivant le fonctionnement du générateur physique, et exige des tests statistiques en phase d'évaluation et des tests de panne en cours de fonctionnement. Un générateur physique évalué selon cette méthodologie est présumé conforme aux règles et à la recommandation énoncées ci-dessus.
+> **Information**
+> - L'emploi d'un générateur physique non retraité est exclu. De même, l'emploi de retraitements élémentaires (« lissages »), ou dont l'état interne est trop petit est jugé insuffisant.
+> - Un retraitement algorithmique est, par nature, très différent d'un générateur physique d'aléa. En effet, le retraitement est un algorithme déterministe qui ne « génère » pas d'aléa mais uniquement des suites de bits indistinguables de suites réellement aléatoires en partant d'une graine aléatoire de taille suffisante. A l'instar d'autres mécanismes cryptographiques, la sécurité d'un retraitement algorithmique peut être étudiée sous l'hypothèse d'une bonne initialisation et de la robustesse des primitives cryptographique qu'il met en œuvre.
+> - Le bon fonctionnement du retraitement algorithmique peut facilement être contrôlé, à l'instar de tout autre mécanisme déterministe cryptographique. Il y a là une différence majeure avec les générateurs physiques d'aléa pour lesquels il est tout juste possible de contrôler qu'ils ne sont pas dans un état de panne évident au moyen de tests statistiques. En particulier, utiliser des tests statistiques de panne à la sortie du retraitement algorithmique est non seulement inutile mais peut même s'avérer dangereux pour la sécurité. Par ailleurs, il convient d'appliquer les mêmes règles d'implémentation aux algorithmes de retraitement que pour tout autre mécanisme cryptographique.
+> - Par rafraîchissement de l'état interne, on entend le calcul d'un nouvel état interne combinant l'ancien état et des données aléatoires externes. (Il ne s'agit donc pas d'une simple réinitialisation.) En cas de source continue d'aléa, le rafraîchissement est souvent combiné à l'avancement.
+> - Dans le cas où le retraitement utilise des clés secrètes, celles-ci sont considérées comme faisant partie de l'état interne, en particulier pour le calcul de sa taille.
+> - La méthodologie d'évaluation des générateurs d'aléas physiques AIS31 définie par le BSI [10] est basée sur l'établissement d'un modèle stochastique décrivant le fonctionnement du générateur physique, et exige des tests statistiques en phase d'évaluation et des tests de panne en cours de fonctionnement. Un générateur physique évalué selon cette méthodologie est présumé conforme aux règles et à la recommandation énoncées ci-dessus.
 
 #### 2.3.2 Générateur physique d'aléa
 
@@ -765,13 +742,12 @@ RègleGénPhysAléa :
 
 RecoGénPhysAléa : Il est recommandé qu'un raisonnement permette de justifier la qualité de l'aléa produit par le générateur physique.
 
-**Information**
-
-- La conception d'un générateur physique ne repose pas simplement sur la juxtaposition de composants physiques, en espérant que l'assemblage obtenu fournisse un aléa satisfaisant. Une certaine réflexion doit guider le concepteur dans ses choix. Ces choix de conception et la réflexion qui les a guidés doivent donc apparaître dans un document. Il s'agit, entre autres, de décrire les sources physiques utilisées et le traitement appliqué à ces sources.
-- Il est souvent recommandé de surveiller la qualité de l'aléa issu d'une source physique au moyen de tests statistiques élémentaires afin de détecter d'éventuels blocages. Ces tests doivent être réalisés avant tout retraitement. Il convient également de spécifier très précisément la conduite à tenir en cas de détection de panne par ces tests.
-- L'étape suivante, qui est une simple recommandation, est de justifier les choix faits par un raisonnement, qu'il soit heuristique ou rigoureux, qualitatif ou quantifié. La forme et le type de raisonnement sont laissés libres. Son but est de convaincre à la fois les concepteurs et les utilisateurs de la qualité de l'aléa que le générateur produit.
-- Force est de constater aujourd'hui qu'il est très difficile de fournir une preuve convaincante concernant la qualité de l'aléa issu d'un générateur physique. Il est donc nécessaire de pratiquer des tests statistiques sur un échantillon représentatif issu directement du générateur physique. Ces tests servent de validation a posteriori des choix de conception. On pourra par exemple utiliser les tests préconisés par le NIST (FIPS 140-2 et SP 800-22), mais tout test paraissant pertinent peut être utilisé.
-- Les tests statistiques concernés par la règle RègleGénPhysAléa.2 sont des tests d'usine ou des tests ponctuels. Il ne s'agit pas d'éventuels tests de panne pouvant être réalisés en fonctionnement, au cours de l'utilisation du générateur physique.
+> **Information**
+> - La conception d'un générateur physique ne repose pas simplement sur la juxtaposition de composants physiques, en espérant que l'assemblage obtenu fournisse un aléa satisfaisant. Une certaine réflexion doit guider le concepteur dans ses choix. Ces choix de conception et la réflexion qui les a guidés doivent donc apparaître dans un document. Il s'agit, entre autres, de décrire les sources physiques utilisées et le traitement appliqué à ces sources.
+> - Il est souvent recommandé de surveiller la qualité de l'aléa issu d'une source physique au moyen de tests statistiques élémentaires afin de détecter d'éventuels blocages. Ces tests doivent être réalisés avant tout retraitement. Il convient également de spécifier très précisément la conduite à tenir en cas de détection de panne par ces tests.
+> - L'étape suivante, qui est une simple recommandation, est de justifier les choix faits par un raisonnement, qu'il soit heuristique ou rigoureux, qualitatif ou quantifié. La forme et le type de raisonnement sont laissés libres. Son but est de convaincre à la fois les concepteurs et les utilisateurs de la qualité de l'aléa que le générateur produit.
+> - Force est de constater aujourd'hui qu'il est très difficile de fournir une preuve convaincante concernant la qualité de l'aléa issu d'un générateur physique. Il est donc nécessaire de pratiquer des tests statistiques sur un échantillon représentatif issu directement du générateur physique. Ces tests servent de validation a posteriori des choix de conception. On pourra par exemple utiliser les tests préconisés par le NIST (FIPS 140-2 et SP 800-22), mais tout test paraissant pertinent peut être utilisé.
+> - Les tests statistiques concernés par la règle RègleGénPhysAléa.2 sont des tests d'usine ou des tests ponctuels. Il ne s'agit pas d'éventuels tests de panne pouvant être réalisés en fonctionnement, au cours de l'utilisation du générateur physique.
 
 #### 2.3.3 Retraitement algorithmique
 
@@ -785,9 +761,8 @@ RègleGénAléaRetraitement :
 2. Dans l'hypothèse où l'état interne est fiable, même en cas de défaillance des sources d'aléa présentes, les sorties successives du retraitement doivent être parfaitement aléatoires du point de vue de l'attaquant. De plus, la connaissance de ces sorties ne doit pas mettre en danger la confidentialité des états internes.
 3. Une compromission affectant l'état interne et/ou les sources d'aléa éventuellement présentes ne doit pas permettre à l'attaquant de déduire de nouvelles informations sur les sorties passées.
 
-**Information**
-
-Le but du retraitement est de garantir la qualité de l'aléa généré en s'appuyant sur la robustesse de primitives cryptographiques, sous réserve d'une bonne initialisation. De plus, comme la détection des pannes physiques est délicate, on souhaite limiter leur impact sur la sécurité du générateur final.
+> **Information**
+> Le but du retraitement est de garantir la qualité de l'aléa généré en s'appuyant sur la robustesse de primitives cryptographiques, sous réserve d'une bonne initialisation. De plus, comme la détection des pannes physiques est délicate, on souhaite limiter leur impact sur la sécurité du générateur final.
 
 **Mécanisme conforme**
 

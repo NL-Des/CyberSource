@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/recommandations-active-directory-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-admin_securisee_si_ad_v1-0.pdf
-version_document: "1.0 (02/10/2023), ANSSI-PA-099"
+version_document: "1.0 (2023-10-02), ANSSI-PA-099"
 converti_le: 2026-11-12
 ---
 ## 1. Introduction

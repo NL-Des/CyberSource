@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/guide-securite-donnees-personnelles-cnil.md
 pdf: https://www.cnil.fr/sites/default/files/2026-05/cnil_guide_securite_personnelle.pdf
-version_document: "Version 2024 (mise à jour 2026)"
+version_document: "2024 (mise à jour 2026)"
 converti_le: 2026-11-12
 ---
 ## Avant-propos
@@ -1101,7 +1101,7 @@ Les applications mobiles sont l'un des principaux moyens d'accès à des contenu
 [^124]: Open web application security project (voir « OWASP MAS Checklist », mas.owasp.org).
 [^125]: « Chaine d'attaque sur les prestataires de service et les bureaux d'étude : un nouveau rapport d'analyse de la menace », cyber.gouv.fr
 
-### Fiche 24 — Intelligence articificielle : Conception et apprentissage
+### Fiche 24 — Intelligence artificielle : Conception et apprentissage
 
 Se doter des ressources et outils nécessaires pour développer un système d'IA robuste, fiable et performant.
 

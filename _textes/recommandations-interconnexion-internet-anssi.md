@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/recommandations-interconnexion-internet-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-passerelle_internet_securisee-v3.pdf
-version_document: "3.0 (19/06/2020), ANSSI-PA-066"
+version_document: "3.0 (2020-06-19), ANSSI-PA-066"
 converti_le: 2026-11-12
 ---
 ## 1. Introduction

@@ -1,7 +1,7 @@
 ---
 entree: 20-guides/recommandations-tls-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-recommandations_de_securite_relatives_a_tls-v1.2.pdf
-version_document: "1.2 (26/03/2020), SDE-NT-35/ANSSI/SDE/NP"
+version_document: "1.2 (2020-03-26), SDE-NT-35/ANSSI/SDE/NP"
 converti_le: 2026-11-12
 ---
 ## Introduction

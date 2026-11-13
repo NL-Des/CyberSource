@@ -1,7 +1,7 @@
 ---
 entree: 10-referentiels/nist-csf-2.md
 pdf: https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf
-version_document: "2.0 (26 février 2024), NIST CSWP 29"
+version_document: "2.0 (2024-02-26), NIST CSWP 29"
 converti_le: 2026-11-12
 ---
 ## Abstract
