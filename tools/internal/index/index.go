@@ -31,7 +31,6 @@ type Entry struct {
 	Langue    string   `json:"langue,omitempty"`
 	Source    string   `json:"source,omitempty"`
 	VerifieLe string   `json:"verifie_le,omitempty"`
-	Periode   string   `json:"periode,omitempty"`
 	Texte     string   `json:"texte"`
 	// TexteIntegral est le chemin du texte intégral (`_textes/`), s'il existe.
 	TexteIntegral string `json:"texte_integral,omitempty"`
@@ -43,23 +42,15 @@ type Index struct {
 	Entrees  []Entry `json:"entrees"`
 }
 
-// IsDigest indique si le chemin relatif est un digest de veille.
-func IsDigest(p string) bool {
-	return strings.HasPrefix(p, repo.DigestsDir+"/")
-}
-
 // Load lit toutes les entrées valides du dépôt, triées par chemin. Les
 // fichiers sans frontmatter lisible sont ignorés (cyber lint les signale).
-func Load(root string, withDigests bool) ([]Entry, error) {
+func Load(root string) ([]Entry, error) {
 	paths, err := repo.Entries(root)
 	if err != nil {
 		return nil, err
 	}
 	var out []Entry
 	for _, p := range paths {
-		if !withDigests && IsDigest(p) {
-			continue
-		}
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
 		if err != nil {
 			return nil, err
@@ -94,7 +85,6 @@ func Parse(p, content string) (Entry, bool) {
 		Langue:    s("langue"),
 		Source:    s("source"),
 		VerifieLe: s("verifie_le"),
-		Periode:   s("periode"),
 		Texte:     strings.TrimSpace(body),
 		Domaines:  []string{},
 	}
@@ -107,8 +97,8 @@ func Parse(p, content string) (Entry, bool) {
 }
 
 // Build produit le JSON de l'index.
-func Build(root string, withDigests bool, now time.Time) ([]byte, int, error) {
-	entries, err := Load(root, withDigests)
+func Build(root string, now time.Time) ([]byte, int, error) {
+	entries, err := Load(root)
 	if err != nil {
 		return nil, 0, err
 	}

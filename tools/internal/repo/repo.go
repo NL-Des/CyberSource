@@ -17,9 +17,6 @@ const Marker = "architecture.md"
 // SourcesFile est le chemin relatif de la liste des flux de veille.
 const SourcesFile = "60-veille/sources.md"
 
-// DigestsDir est le chemin relatif du dossier des digests.
-const DigestsDir = "60-veille/digests"
-
 var numberedDir = regexp.MustCompile(`^\d{2}-`)
 
 // FindRoot remonte depuis start jusqu'au dossier qui contient Marker.

@@ -70,9 +70,8 @@ func (r Result) Print(w io.Writer) {
 }
 
 var (
-	entryNameRe  = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*\.md$`)
-	digestNameRe = regexp.MustCompile(`^\d{4}-S\d{2}\.md$`)
-	depotRe      = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
+	entryNameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*\.md$`)
+	depotRe     = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 )
 
 // Paris est le fuseau de référence pour la date du jour.
@@ -195,11 +194,7 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 	// Nom de fichier : ne dépend que du dossier.
 	folderType, folderOK := schema.FolderType(relPath)
 	name := path.Base(relPath)
-	if folderType == "digest" {
-		if !digestNameRe.MatchString(name) {
-			errf("nom de fichier invalide %q : attendu AAAA-Sxx.md", name)
-		}
-	} else if !entryNameRe.MatchString(name) {
+	if !entryNameRe.MatchString(name) {
 		errf("nom de fichier invalide %q : attendu en kebab-case, sans accents (ex. mon-entree.md)", name)
 	}
 
@@ -210,12 +205,7 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 	}
 
 	// Champs obligatoires.
-	typ, _ := fm.Scalar("type")
-	required := schema.RequiredFields
-	if typ != "digest" {
-		required = append(required[:len(required):len(required)], "lien")
-	}
-	for _, f := range required {
+	for _, f := range schema.RequiredFields {
 		if fm.IsEmpty(f) {
 			errf("champ obligatoire manquant : `%s`", f)
 		}
@@ -229,6 +219,7 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 	}
 
 	// type et cohérence avec le dossier.
+	typ, _ := fm.Scalar("type")
 	if !fm.IsEmpty("type") {
 		switch {
 		case !schema.Contains(schema.Types, typ):

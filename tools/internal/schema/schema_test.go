@@ -21,7 +21,6 @@ func TestFolderType(t *testing.T) {
 		{"30-outils/a.md", "outil", true},
 		{"40-depots/a.md", "depot", true},
 		{"50-statuts/a.md", "statut", true},
-		{"60-veille/digests/2026-S45.md", "digest", true},
 		{"60-veille/autre.md", "", false},
 		{"70-inconnu/a.md", "", false},
 		{"README.md", "", false},

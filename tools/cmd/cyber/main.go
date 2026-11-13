@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -17,15 +16,12 @@ import (
 	"cybersource/tools/internal/lint"
 	"cybersource/tools/internal/mcpserver"
 	"cybersource/tools/internal/repo"
-	"cybersource/tools/internal/sources"
-	"cybersource/tools/internal/veille"
 )
 
 const usage = `Utilisation : cyber <commande> [options]
 
 Commandes :
   lint     valide le frontmatter de toutes les entrées
-  veille   génère le digest hebdomadaire à partir de 60-veille/sources.md
   index    génère index.json (pour une IA ou un script) et catalogue.md (lecture humaine)
   mcp      sert la base à une IA via le protocole MCP (stdio, lecture seule)
 
@@ -41,8 +37,6 @@ func main() {
 	switch os.Args[1] {
 	case "lint":
 		code = runLint(os.Args[2:], os.Stdout, os.Stderr)
-	case "veille":
-		code = runVeille(os.Args[2:], os.Stdout, os.Stderr)
 	case "index":
 		code = runIndex(os.Args[2:], os.Stdout, os.Stderr)
 	case "mcp":
@@ -100,91 +94,12 @@ func runLint(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func runVeille(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("veille", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	root := fs.String("root", "", rootHelp)
-	week := fs.String("semaine", "", "semaine ISO AAAA-Sxx (par défaut : dernière semaine complète)")
-	force := fs.Bool("force", false, "écraser le digest s'il existe déjà")
-	dryRun := fs.Bool("dry-run", false, "afficher le digest sur la sortie standard sans écrire de fichier")
-	if err := fs.Parse(args); err != nil {
-		return 2
-	}
-	fail := func(err error) int {
-		fmt.Fprintln(stderr, "erreur :", err)
-		return 1
-	}
-
-	dir, err := resolveRoot(*root)
-	if err != nil {
-		return fail(err)
-	}
-	now := time.Now()
-	w := veille.LastCompleteWeek(now)
-	if *week != "" {
-		if w, err = veille.ParseWeek(*week); err != nil {
-			return fail(err)
-		}
-	}
-
-	// Vérification anticipée : inutile d'interroger les flux si le digest
-	// existe déjà et ne peut pas être écrasé.
-	if !*dryRun && !*force {
-		if _, err := os.Stat(veille.DigestPath(dir, w)); err == nil {
-			return fail(fmt.Errorf("%w : %s (il a pu être annoté à la main ; utiliser --force pour l'écraser)",
-				veille.ErrExists, veille.DigestPath(dir, w)))
-		}
-	}
-
-	f, err := os.Open(filepath.Join(dir, filepath.FromSlash(repo.SourcesFile)))
-	if err != nil {
-		return fail(err)
-	}
-	srcs, err := sources.Parse(f)
-	f.Close()
-	if err != nil {
-		return fail(fmt.Errorf("%s :\n%w", repo.SourcesFile, err))
-	}
-
-	fmt.Fprintf(stderr, "Semaine %s (%s) : interrogation de %d sources…\n", w, w.Period(), len(srcs))
-	fetcher := veille.NewFetcher()
-	fetcher.NVDKey = os.Getenv("NVD_API_KEY")
-	results := fetcher.FetchAll(context.Background(), srcs, w)
-	veille.Dedup(results)
-	items, failed := 0, 0
-	for _, r := range results {
-		items += len(r.Items)
-		if r.Err != nil {
-			failed++
-			fmt.Fprintf(stderr, "  échec : %s : %v\n", r.Source.Name, r.Err)
-		}
-	}
-	content := veille.Render(w, results, now)
-
-	if *dryRun {
-		fmt.Fprint(stdout, content)
-	} else {
-		p, err := veille.Write(dir, w, content, *force)
-		if err != nil {
-			if errors.Is(err, veille.ErrExists) {
-				return fail(err)
-			}
-			return fail(fmt.Errorf("écriture du digest : %w", err))
-		}
-		rel, _ := filepath.Rel(dir, p)
-		fmt.Fprintf(stderr, "Digest écrit : %s\n", filepath.ToSlash(rel))
-	}
-	fmt.Fprintf(stderr, "%d éléments, %d sources en échec sur %d\n", items, failed, len(srcs))
-	return 0
-}
-
 const rootHelp = "racine du dépôt (par défaut : dossier parent qui contient architecture.md)"
 
 func runIndex(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("index", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	root := fs.String("root", "", rootHelp)
-	digests := fs.Bool("avec-digests", false, "inclure les digests de veille")
 	toStdout := fs.Bool("stdout", false, "écrire l'index sur la sortie standard au lieu de index.json")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -194,7 +109,7 @@ func runIndex(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1
 	}
-	data, n, err := index.Build(dir, *digests, time.Now())
+	data, n, err := index.Build(dir, time.Now())
 	if err != nil {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1
@@ -208,7 +123,7 @@ func runIndex(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintf(stderr, "%s écrit : %d entrées\n", index.File, n)
-	all, err := index.Load(dir, true)
+	all, err := index.Load(dir)
 	if err != nil {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1

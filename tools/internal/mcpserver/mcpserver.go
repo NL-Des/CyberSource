@@ -14,18 +14,17 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"cybersource/tools/internal/index"
-	"cybersource/tools/internal/repo"
 	"cybersource/tools/internal/textes"
 )
 
 // Version du serveur annoncée aux clients.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 // Query regroupe les filtres de recherche ; un filtre vide est ignoré.
 type Query struct {
 	Texte    string   `json:"texte,omitempty" jsonschema:"mots à chercher (sans casse) dans le titre, l'organisme, le chemin et le texte ; tous doivent être présents"`
 	Domaines []string `json:"domaines,omitempty" jsonschema:"au moins un de ces domaines (ex. durcissement, detection, gouvernance, offensif)"`
-	Type     string   `json:"type,omitempty" jsonschema:"guide, referentiel, outil, depot, statut ou digest"`
+	Type     string   `json:"type,omitempty" jsonschema:"guide, referentiel, outil, depot ou statut"`
 	Source   string   `json:"source,omitempty" jsonschema:"officielle, communautaire ou commerciale"`
 	Langue   string   `json:"langue,omitempty" jsonschema:"fr ou en"`
 	// DansTextes étend la recherche aux textes intégraux (`_textes/`).
@@ -62,10 +61,9 @@ type SearchResult struct {
 	Textes []TexteResult `json:"textes,omitempty"`
 }
 
-// Search renvoie les entrées (hors digests, sauf si type=digest) qui
-// correspondent à tous les filtres.
+// Search renvoie les entrées qui correspondent à tous les filtres.
 func Search(root string, q Query) (SearchResult, error) {
-	entries, err := index.Load(root, q.Type == "digest")
+	entries, err := index.Load(root)
 	if err != nil {
 		return SearchResult{}, err
 	}
@@ -73,8 +71,7 @@ func Search(root string, q Query) (SearchResult, error) {
 	res := SearchResult{Resultats: []Summary{}}
 	eligible := map[string]bool{} // entrées qui passent les filtres hors texte
 	for _, e := range entries {
-		if q.Type == "" && e.Type == "digest" ||
-			q.Type != "" && e.Type != q.Type ||
+		if q.Type != "" && e.Type != q.Type ||
 			q.Source != "" && e.Source != q.Source ||
 			q.Langue != "" && e.Langue != q.Langue {
 			continue
@@ -133,7 +130,7 @@ var ErrNotFound = errors.New("entrée introuvable : utiliser un chemin renvoyé 
 // repo.Entries sont acceptés (aucun accès hors des dossiers numérotés).
 func Read(root, chemin string) (index.Entry, error) {
 	chemin = strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(chemin)), "./")
-	entries, err := index.Load(root, true)
+	entries, err := index.Load(root)
 	if err != nil {
 		return index.Entry{}, err
 	}
@@ -191,28 +188,10 @@ func ReadTexte(root string, in TexteInput) (TexteOutput, error) {
 	return out, nil
 }
 
-// LatestDigest renvoie le digest de veille le plus récent.
-func LatestDigest(root string) (index.Entry, error) {
-	entries, err := index.Load(root, true)
-	if err != nil {
-		return index.Entry{}, err
-	}
-	var last *index.Entry
-	for i, e := range entries {
-		if index.IsDigest(e.Chemin) {
-			last = &entries[i] // entrées triées par chemin, donc par semaine
-		}
-	}
-	if last == nil {
-		return index.Entry{}, errors.New("aucun digest dans " + repo.DigestsDir)
-	}
-	return *last, nil
-}
-
 // New construit le serveur MCP pour le dépôt situé à root.
 func New(root string) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "cybersource", Title: "CyberSource", Version: Version}, &mcp.ServerOptions{
-		Instructions: "Base de connaissances privée sur la cybersécurité (référentiels, guides, outils, dépôts, pages de statut, digests de veille). " +
+		Instructions: "Base de connaissances privée sur la cybersécurité (référentiels, guides, outils, dépôts, pages de statut, sources de veille). " +
 			"Chercher avec `rechercher`, puis lire une entrée avec `lire_entree`. Privilégier les entrées `source: officielle`. " +
 			"Certaines entrées ont un `texte_integral` (PDF officiel converti en Markdown) : `rechercher` avec `dans_textes` renvoie les sections qui contiennent les mots, " +
 			"et `lire_texte` donne le sommaire puis une section à la fois. Ne pas lire un texte entier quand une section suffit.",
@@ -221,7 +200,7 @@ func New(root string) *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "rechercher",
-		Description: "Cherche des entrées de la base par texte (sans casse ni accents), domaines, type, source ou langue. Sans filtre, liste toutes les entrées (hors digests). Avec `dans_textes`, cherche aussi dans les textes intégraux.",
+		Description: "Cherche des entrées de la base par texte (sans casse ni accents), domaines, type, source ou langue. Sans filtre, liste toutes les entrées. Avec `dans_textes`, cherche aussi dans les textes intégraux.",
 		Annotations: ro,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, q Query) (*mcp.CallToolResult, SearchResult, error) {
 		r, err := Search(root, q)
@@ -246,14 +225,6 @@ func New(root string) *mcp.Server {
 		return nil, out, err
 	})
 
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "dernier_digest",
-		Description: "Renvoie le digest de veille hebdomadaire le plus récent (alertes, vulnérabilités, actualités).",
-		Annotations: ro,
-	}, func(_ context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, index.Entry, error) {
-		e, err := LatestDigest(root)
-		return nil, e, err
-	})
 	return s
 }
 

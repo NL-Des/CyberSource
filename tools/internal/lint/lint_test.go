@@ -29,21 +29,19 @@ func TestCheck(t *testing.T) {
 	}{
 		{"10-referentiels/valide.md", nil},
 		{"30-outils/champs-vides.md", nil},
-		{"60-veille/digests/2026-S45.md", nil},
 		{"10-referentiels/champ-manquant.md", []want{{Error, "champ obligatoire manquant : `lien`"}}},
 		{"20-guides/type-incoherent.md", []want{{Error, "incohérent avec le dossier"}}},
 		{"30-outils/domaine-inconnu.md", []want{{Error, `domaine(s) inconnu(s) ["magie"]`}}},
 		{"10-referentiels/date-future.md", []want{{Error, "dans le futur"}}},
 		{"10-referentiels/date-invalide.md", []want{{Error, "`verifie_le` invalide"}}},
 		{"10-referentiels/Nom_Invalide.md", []want{{Error, "nom de fichier invalide"}}},
-		{"60-veille/digests/2026-46.md", []want{{Error, "attendu AAAA-Sxx.md"}}},
 		{"10-referentiels/lien-invalide.md", []want{{Error, "`lien` invalide"}}},
 		{"40-depots/depot-invalide.md", []want{{Error, "`depot` invalide"}}},
 		{"50-statuts/champ-inconnu.md", []want{{Warning, "champ inconnu : `niveau`"}}},
 		{"10-referentiels/enum-invalides.md", []want{{Error, "`langue` invalide"}, {Error, "`source` invalide"}}},
 		{"10-referentiels/type-inconnu.md", []want{{Error, `type inconnu "cours"`}}},
 		{"10-referentiels/sans-frontmatter.md", []want{{Error, "frontmatter : le fichier ne commence pas par `---`"}}},
-		{"60-veille/hors-digests.md", []want{{Error, "ne correspond à aucun type"}}},
+		{"60-veille/hors-type.md", []want{{Error, "ne correspond à aucun type"}}},
 	}
 
 	// Fichiers ignorés : racine, _templates, sources.md, .gitkeep.

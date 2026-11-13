@@ -9,7 +9,7 @@ import (
 )
 
 // Types : valeurs autorisées du champ `type`.
-var Types = []string{"guide", "referentiel", "outil", "depot", "statut", "digest"}
+var Types = []string{"guide", "referentiel", "outil", "depot", "statut"}
 
 // Domains : valeurs autorisées du champ `domaines`.
 var Domains = []string{
@@ -27,21 +27,19 @@ var Sources = []string{"officielle", "communautaire", "commerciale"}
 // KnownFields : champs du tableau Champs de _conventions/frontmatter.md.
 var KnownFields = []string{
 	"titre", "type", "lien", "domaines", "langue", "source", "verifie_le",
-	"organisme", "depot", "periode",
+	"organisme", "depot",
 }
 
 // RequiredFields : champs obligatoires pour toutes les entrées.
-// `lien` s'y ajoute sauf pour le type digest.
-var RequiredFields = []string{"titre", "type", "domaines", "langue", "source", "verifie_le"}
+var RequiredFields = []string{"titre", "type", "lien", "domaines", "langue", "source", "verifie_le"}
 
 // folderTypes associe un dossier (chemin relatif à la racine) au type attendu.
 var folderTypes = map[string]string{
-	"10-referentiels":   "referentiel",
-	"20-guides":         "guide",
-	"30-outils":         "outil",
-	"40-depots":         "depot",
-	"50-statuts":        "statut",
-	"60-veille/digests": "digest",
+	"10-referentiels": "referentiel",
+	"20-guides":       "guide",
+	"30-outils":       "outil",
+	"40-depots":       "depot",
+	"50-statuts":      "statut",
 }
 
 // FolderType renvoie le type attendu pour un fichier, d'après son chemin

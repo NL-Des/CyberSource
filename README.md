@@ -4,7 +4,6 @@ Base de connaissances personnelle et privée sur la cybersécurité, écrite en 
 
 ## Objectifs
 - **Centraliser** les références utiles en cybersécurité : référentiels, organismes, outils, bases de vulnérabilités.
-- **Maintenir une veille** : vulnérabilités, alertes et actualités, via des flux suivis et des digests hebdomadaires.
 - **Servir de source fiable pour les IA** : chaque entrée est un fichier Markdown avec un frontmatter structuré (type, domaines, source, date de vérification).
 
 ## Périmètre
@@ -27,7 +26,7 @@ flowchart LR
 Deux usages, une seule source : les mêmes fichiers servent de bibliothèque de références et de ressources fiables pour l'IA.
 
 ## Navigation
-Commencer par **[catalogue.md](catalogue.md)** : toutes les entrées par type et par domaine, et le dernier digest de veille.
+Commencer par **[catalogue.md](catalogue.md)** : toutes les entrées par type et par domaine.
 
 Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La thématique (gouvernance, défensif, offensif…) passe par les tags `domaines`.
 
@@ -38,7 +37,7 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 | [30-outils/](30-outils/) | Services utilisables directement en ligne |
 | [40-depots/](40-depots/) | Dépôts GitHub et sites de téléchargement de logiciels |
 | [50-statuts/](50-statuts/) | Pages d'état des services critiques |
-| [60-veille/](60-veille/) | Flux suivis et digests hebdomadaires |
+| [60-veille/](60-veille/) | Flux d'actualité et d'alertes à suivre soi-même |
 | [_textes/](_textes/) | Textes intégraux des PDF officiels, en Markdown |
 | [_templates/](_templates/) | Modèles pour créer une entrée |
 | [_conventions/](_conventions/) | Conventions détaillées, un fichier par tâche |

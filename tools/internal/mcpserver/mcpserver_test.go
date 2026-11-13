@@ -16,12 +16,6 @@ func TestSearch(t *testing.T) {
 	if err != nil || all.Total == 0 {
 		t.Fatalf("sans filtre : %v, %v", all, err)
 	}
-	for _, s := range all.Resultats {
-		if s.Type == "digest" {
-			t.Errorf("digest listé sans type=digest : %s", s.Chemin)
-		}
-	}
-
 	r, _ := Search(root, Query{Texte: "CORPS", Domaines: []string{"gouvernance", "inexistant"}, Type: "referentiel", Source: "officielle", Langue: "fr"})
 	found := false
 	for _, s := range r.Resultats {
@@ -36,12 +30,9 @@ func TestSearch(t *testing.T) {
 	if r, _ := Search(root, Query{Texte: "corps introuvable-xyz"}); r.Total != 0 {
 		t.Errorf("tous les mots doivent être présents : %+v", r)
 	}
-	if r, _ := Search(root, Query{Type: "digest"}); r.Total == 0 {
-		t.Error("type=digest : aucun résultat")
-	}
 }
 
-func TestReadAndDigest(t *testing.T) {
+func TestRead(t *testing.T) {
 	e, err := Read(root, "./10-referentiels/valide.md")
 	if err != nil || e.Texte != "Corps." {
 		t.Errorf("Read : %+v, %v", e, err)
@@ -50,10 +41,6 @@ func TestReadAndDigest(t *testing.T) {
 		if _, err := Read(root, p); !errors.Is(err, ErrNotFound) {
 			t.Errorf("Read(%q) : err = %v", p, err)
 		}
-	}
-	d, err := LatestDigest(root)
-	if err != nil || d.Type != "digest" {
-		t.Errorf("LatestDigest : %+v, %v", d, err)
 	}
 }
 
@@ -71,7 +58,7 @@ func TestProtocol(t *testing.T) {
 	defer cs.Close()
 
 	tools, err := cs.ListTools(ctx, nil)
-	if err != nil || len(tools.Tools) != 4 {
+	if err != nil || len(tools.Tools) != 3 {
 		t.Fatalf("outils : %v, %v", tools, err)
 	}
 

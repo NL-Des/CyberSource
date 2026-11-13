@@ -1,6 +1,7 @@
 ---
 titre: Test
-type: digest
+type: guide
+lien: https://example.org
 domaines: [gouvernance]
 langue: fr
 source: officielle

@@ -1,6 +1,6 @@
 # Sources de veille
 
-Flux lus par `cyber veille` pour générer le digest hebdomadaire. Une ligne correspond à un flux. Format : `rss`, `atom`, `json` (catalogue CISA KEV) ou `nvd` (API CVE 2.0 de la NVD : les filtres sont dans l'URL, `cyber veille` ajoute les dates de la semaine).
+Flux d'actualité, d'alertes et de vulnérabilités à suivre soi-même, par exemple dans un lecteur RSS. CyberSource ne fait pas de veille automatique : ce tableau donne les points d'entrée, à chacun d'aller y chercher l'information. Une ligne correspond à un flux. Format : `rss` ou `atom` (lecteur de flux), `json` (catalogue CISA KEV, à ouvrir directement) ou `nvd` (API CVE 2.0 de la NVD : les filtres sont dans l'URL, on peut y ajouter `pubStartDate` et `pubEndDate` pour une période donnée).
 
 | Nom | Organisme | Flux | Format | Langue | Domaines |
 |---|---|---|---|---|---|

@@ -2,7 +2,7 @@
 
 <!-- Fichier généré par `cyber index` : ne pas modifier à la main. -->
 
-Toutes les entrées de la base, par type puis par domaine. ✅ = source officielle. Conventions : [architecture.md](architecture.md) · Sources de veille : [60-veille/sources.md](60-veille/sources.md) · Dernier digest : [Digest 2026-S45](60-veille/digests/2026-S45.md)
+Toutes les entrées de la base, par type puis par domaine. ✅ = source officielle. Conventions : [architecture.md](architecture.md) · Sources de veille : [60-veille/sources.md](60-veille/sources.md)
 
 - [Référentiels](#référentiels) (16)
 - [Guides](#guides) (14)

@@ -22,8 +22,7 @@ var catalogueTypes = []struct{ typ, titre string }{
 	{"statut", "Statuts"},
 }
 
-// Catalogue produit catalogue.md à partir des entrées (digests compris : le
-// plus récent est mis en lien, les autres sont ignorés). Le contenu ne dépend
+// Catalogue produit catalogue.md à partir des entrées. Le contenu ne dépend
 // que des entrées, pour éviter les différences inutiles dans git.
 func Catalogue(entries []Entry) []byte {
 	var b strings.Builder
@@ -32,17 +31,9 @@ func Catalogue(entries []Entry) []byte {
 	b.WriteString("Toutes les entrées de la base, par type puis par domaine. ✅ = source officielle. ")
 	b.WriteString("Conventions : [architecture.md](architecture.md) · Sources de veille : [60-veille/sources.md](60-veille/sources.md)")
 
-	var lastDigest *Entry
 	byType := map[string][]Entry{}
-	for i, e := range entries {
-		if IsDigest(e.Chemin) {
-			lastDigest = &entries[i] // entrées triées par chemin, donc par semaine
-			continue
-		}
+	for _, e := range entries {
 		byType[e.Type] = append(byType[e.Type], e)
-	}
-	if lastDigest != nil {
-		fmt.Fprintf(&b, " · Dernier digest : %s", link(*lastDigest))
 	}
 	b.WriteString("\n\n")
 

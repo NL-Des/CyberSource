@@ -5,7 +5,7 @@
 ## Bloc YAML
 Chaque entrée des dossiers numérotés commence par un bloc YAML. Les modèles de [_templates/](../_templates/) le pré-remplissent.
 
-**Exception :** `60-veille/sources.md` est une liste de flux, pas une entrée. Il n'a pas de frontmatter, et `cyber lint` l'ignore, de même que les fichiers à la racine.
+**Exception :** `60-veille/sources.md` est une liste de flux à consulter, pas une entrée. Il n'a pas de frontmatter, et `cyber lint` l'ignore, de même que les fichiers à la racine.
 
 ```yaml
 ---
@@ -25,17 +25,16 @@ verifie_le: 2026-11-10
 |---|---|---|
 | `titre` | oui | texte libre |
 | `type` | oui | voir *Types* |
-| `lien` | oui (sauf `digest`) | URL |
+| `lien` | oui | URL |
 | `domaines` | oui | liste, voir *Domaines* |
 | `langue` | oui | `fr` · `en` |
 | `source` | oui | `officielle` · `communautaire` · `commerciale` |
 | `verifie_le` | oui | `AAAA-MM-JJ` : date de la dernière vérification manuelle |
 | `organisme` | non | organisme ou éditeur |
 | `depot` | non | `proprietaire/nom` du dépôt GitHub (information statique) |
-| `periode` | **script** | digest uniquement, rempli par script (`cyber veille`) : `AAAA-MM-JJ → AAAA-MM-JJ` |
 
 ### Types
-`guide` · `referentiel` (norme, réglementation, cadre, méthode) · `outil` (service utilisable en ligne) · `depot` (dépôt GitHub ou site de téléchargement) · `statut` (page d'état d'un service) · `digest` (synthèse de veille hebdomadaire)
+`guide` · `referentiel` (norme, réglementation, cadre, méthode) · `outil` (service utilisable en ligne) · `depot` (dépôt GitHub ou site de téléchargement) · `statut` (page d'état d'un service)
 
 ### Domaines
 | Tag | Périmètre |

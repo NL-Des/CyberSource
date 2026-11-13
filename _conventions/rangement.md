@@ -16,8 +16,7 @@ CyberSource/
 ├── 40-depots/                    # type depot : dépôts GitHub et sites de téléchargement de logiciels
 ├── 50-statuts/                   # type statut : liens vers les pages d'état des services critiques
 ├── 60-veille/
-│   ├── sources.md                # flux RSS/Atom/JSON suivis
-│   └── digests/                  # type digest : un digest par semaine, AAAA-Sxx.md
+│   └── sources.md                # flux d'actualité et d'alertes à suivre soi-même (pas une entrée)
 ├── _conventions/                 # conventions détaillées, un fichier par tâche
 ├── _templates/                   # modèles pour créer une entrée
 ├── _cache/                       # PDF téléchargés, nommés comme leur entrée (ignoré par git)
@@ -46,11 +45,10 @@ flowchart LR
 
 ## Consultation
 - Tout est en **Markdown standard**, sans syntaxe propre à un éditeur (`[[...]]`, requêtes, vues) : les liens sont des liens Markdown relatifs. Lecture dans VS Code (prévisualisation), sur GitHub ou dans tout lecteur Markdown.
-- **Lecture humaine** : [catalogue.md](../catalogue.md), généré par `cyber index`, liste les entrées par type (tableaux) puis par domaine, et pointe vers le dernier digest. Il est versionné et ne se modifie pas à la main.
+- **Lecture humaine** : [catalogue.md](../catalogue.md), généré par `cyber index`, liste les entrées par type (tableaux) puis par domaine. Il est versionné et ne se modifie pas à la main.
 - **Lecture par une IA** : serveur MCP `cybersource` (ou `index.json`).
 - Les diagrammes sont en Mermaid, dans les documents de structure (README, `_conventions/`) seulement, pas dans les entrées.
 - `cyber lint` ne lit que les dossiers numérotés : les fichiers de la racine et des dossiers `_…` ne sont pas des entrées et n'ont pas de frontmatter (sauf `_textes/`, voir [textes-integraux.md](textes-integraux.md)).
 
 ## Nommage des fichiers
 - `kebab-case`, sans accents ni espaces : `guide-hygiene-anssi.md`, `iso-27001.md`.
-- Digests : `60-veille/digests/2026-S46.md` (année ISO + numéro de semaine).
