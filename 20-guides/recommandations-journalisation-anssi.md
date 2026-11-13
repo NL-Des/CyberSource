@@ -6,6 +6,6 @@ lien: https://messervices.cyber.gouv.fr/guides/recommandations-de-securite-pour-
 domaines: [detection]
 langue: fr
 source: officielle
-verifie_le: 2026-11-10
+verifie_le: 2026-11-13
 ---
 Guide de l'ANSSI sur la conception d'un système de journalisation : sources d'événements, horodatage, collecte et centralisation, stockage, protection et durée de conservation des journaux.

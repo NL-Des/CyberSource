@@ -6,6 +6,6 @@ lien: https://messervices.cyber.gouv.fr/guides/definition-dune-politique-de-pare
 domaines: [reseau, durcissement]
 langue: fr
 source: officielle
-verifie_le: 2026-11-12
+verifie_le: 2026-11-13
 ---
 Note technique de l'ANSSI qui propose une méthode pour organiser la base de règles d'un pare-feu d'interconnexion : structuration des règles, principe du refus par défaut de tout flux non explicitement autorisé, journalisation et maintenance de la politique dans le temps.

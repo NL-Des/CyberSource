@@ -6,7 +6,7 @@ lien: https://www.nist.gov/cyberframework
 domaines: [gouvernance]
 langue: en
 source: officielle
-verifie_le: 2026-11-10
+verifie_le: 2026-11-13
 ---
 Cadre du NIST pour piloter les risques cyber d'une organisation. La version 2.0 (2024) l'étend à toutes les organisations et ajoute la fonction *Govern* aux cinq fonctions historiques (Identify, Protect, Detect, Respond, Recover).
 

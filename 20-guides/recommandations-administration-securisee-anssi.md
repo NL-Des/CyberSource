@@ -6,6 +6,6 @@ lien: https://messervices.cyber.gouv.fr/guides/recommandations-relatives-ladmini
 domaines: [identite, systeme, durcissement]
 langue: fr
 source: officielle
-verifie_le: 2026-11-12
+verifie_le: 2026-11-13
 ---
 Guide de l'ANSSI sur la sécurisation des actions d'administration : système d'information d'administration dédié et cloisonné, postes d'administration, gestion des comptes et des droits des administrateurs, authentification et traçabilité des actions.

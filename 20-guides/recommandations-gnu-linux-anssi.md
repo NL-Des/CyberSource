@@ -6,6 +6,6 @@ lien: https://messervices.cyber.gouv.fr/guides/recommandations-de-securite-relat
 domaines: [systeme, durcissement]
 langue: fr
 source: officielle
-verifie_le: 2026-11-10
+verifie_le: 2026-11-13
 ---
 Guide de l'ANSSI pour durcir un système GNU/Linux : partitionnement, démarrage, noyau, comptes et droits, services, journalisation. Les recommandations sont graduées par niveau de durcissement (minimal, intermédiaire, renforcé, élevé).
