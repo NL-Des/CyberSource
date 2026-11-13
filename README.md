@@ -41,9 +41,100 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 | [_textes/](_textes/) | Textes intégraux des PDF officiels, en Markdown |
 | [_templates/](_templates/) | Modèles pour créer une entrée |
 | [_conventions/](_conventions/) | Conventions détaillées, un fichier par tâche |
-| [tools/](tools/) | Outillage Go (lint, veille, index, serveur MCP) |
+| [tools/](tools/) | Outillage Go (lint, index, serveur MCP) |
 
 Les conventions (frontmatter, tags, nommage, textes intégraux, outillage) sont découpées par tâche dans [_conventions/](_conventions/) ; [architecture.md](architecture.md) en donne l'index.
+
+## Utiliser le serveur MCP avec Claude Code
+Le serveur MCP `cybersource` (commande `cyber mcp`) permet à Claude Code d'interroger la base pendant que vous travaillez. Il expose trois outils en lecture seule : `rechercher`, `lire_entree` et `lire_texte`. Claude Code lance le serveur lui-même et dialogue avec lui en JSON-RPC sur l'entrée et la sortie standard. Le serveur relit les fichiers à chaque appel : une entrée ajoutée ou modifiée est visible tout de suite, sans redémarrage.
+
+```mermaid
+sequenceDiagram
+    participant U as Vous
+    participant C as Claude Code
+    participant S as cyber mcp
+    participant B as Base (fichiers .md)
+    C->>S: lance le processus (stdin/stdout)
+    C->>S: initialize
+    S-->>C: nom, version, instructions
+    C->>S: tools/list
+    S-->>C: rechercher, lire_entree, lire_texte
+    U->>C: « Que dit l'ANSSI sur TLS ? »
+    C->>S: tools/call rechercher {texte: "tls"}
+    S->>B: relit les entrées
+    S-->>C: entrées trouvées
+    C->>S: tools/call lire_texte {chemin, section}
+    S->>B: lit la section demandée
+    S-->>C: contenu de la section
+    C-->>U: réponse sourcée
+```
+
+Prérequis : [Go](https://go.dev/dl/) installé. Pour la configuration depuis un autre projet, il faut aussi la commande `claude` (Claude Code en ligne de commande).
+
+### Dans ce projet
+Rien à installer : le serveur est déjà déclaré dans [.mcp.json](.mcp.json), avec une **portée projet**.
+
+1. Ouvrez Claude Code à la racine du dépôt.
+2. À la première ouverture, Claude Code demande d'approuver le serveur `cybersource` : acceptez. Cette demande protège contre les `.mcp.json` inconnus.
+3. Vérifiez avec la commande `/mcp` : `cybersource` doit apparaître comme connecté, avec ses trois outils.
+4. Posez vos questions normalement. Claude appelle les outils de lui-même, et vous pouvez aussi le lui demander explicitement (« cherche dans cybersource… »).
+
+**En cas d'échec**, lancez le serveur à la main pour voir l'erreur, le plus souvent une erreur de compilation :
+```bash
+cd tools && go run ./cmd/cyber mcp
+```
+Si rien ne s'affiche, le serveur fonctionne : il attend un client. Quittez avec `Ctrl+C`.
+
+**Optionnel : supprimer les demandes d'autorisation.** Par défaut, Claude Code demande votre accord à chaque appel d'outil. Comme les trois outils sont en lecture seule, vous pouvez les autoriser une fois pour toutes dans `.claude/settings.json` :
+```json
+{
+  "permissions": {
+    "allow": [
+      "mcp__cybersource__rechercher",
+      "mcp__cybersource__lire_entree",
+      "mcp__cybersource__lire_texte"
+    ]
+  }
+}
+```
+
+### Dans un autre projet
+`.mcp.json` ne vaut que dans ce dépôt. Pour consulter la base depuis n'importe quel projet, enregistrez le serveur avec la **portée utilisateur**. Dans les commandes ci-dessous, remplacez `<chemin-vers>/CyberSource` par le chemin absolu du dépôt.
+
+**Option A : simple.** Claude Code recompile le serveur à chaque démarrage :
+```bash
+claude mcp add --scope user cybersource -- \
+  go -C "<chemin-vers>/CyberSource/tools" run ./cmd/cyber mcp
+```
+
+**Option B : recommandée.** Un binaire compilé démarre plus vite et ne casse pas pendant que vous modifiez le code Go :
+```bash
+cd "<chemin-vers>/CyberSource/tools"
+go build -o ~/.local/bin/cyber ./cmd/cyber
+claude mcp add --scope user cybersource -- \
+  ~/.local/bin/cyber mcp --root "<chemin-vers>/CyberSource"
+```
+Relancez `go build` uniquement quand le code Go du serveur change. Les entrées de la base, elles, sont relues à chaque appel.
+
+Ensuite :
+- vérifiez avec `/mcp` dans n'importe quel projet ;
+- pour retirer le serveur : `claude mcp remove --scope user cybersource` ;
+- dans ce dépôt, la déclaration de `.mcp.json` (portée projet) prend le pas sur celle de la portée utilisateur.
+
+```mermaid
+flowchart LR
+    subgraph P[Portée projet]
+        MJ[.mcp.json<br/>dans CyberSource] --> CC1[Claude Code<br/>ouvert dans CyberSource]
+    end
+    subgraph U[Portée utilisateur]
+        UJ[~/.claude.json<br/>via claude mcp add] --> CC2[Claude Code<br/>ouvert dans un autre projet]
+    end
+    CC1 -->|lance| S[cyber mcp<br/>go run ou binaire]
+    CC2 -->|lance| S
+    S -->|lecture seule| B[(Base CyberSource<br/>entrées + _textes/)]
+```
+
+Le serveur trouve la racine de la base en remontant les dossiers jusqu'à celui qui contient `architecture.md`. L'option `--root` permet de l'indiquer explicitement. Détails des commandes : [_conventions/outillage.md](_conventions/outillage.md).
 
 ## Principes
 - **Un fichier = une entrée**, avec un frontmatter YAML typé.
