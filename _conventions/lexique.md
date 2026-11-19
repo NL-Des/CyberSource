@@ -19,7 +19,11 @@ La recherche du MCP ignore la casse et les accents : `événement` et `évèneme
 | `XX.YY-nn.Nk` | NIST SP 800-61 | Note k du profil 800-61 sur la sous-catégorie (`Nk` dans le PDF, préfixé à la conversion). Un même identifiant peut apparaître deux fois : `lire_texte` liste alors les deux sections. | `PR.DS-11.N1` |
 | `Fiche n` | guide CNIL sécurité des données | Fiche thématique n (1 à 25) ; les fiches 20 à 25 forment la partie « Focus ». | `Fiche 21` |
 | `[^n]` | tous | Note de bas de page. | `[^12]` |
-| `[n]`, `[Clé]` | guides ANSSI, NIST SP 800-61 | Renvoi vers la bibliographie (`## Bibliographie`) ou les références (`## References`). | `[3]`, `[SP800-150]` |
+| `[n]`, `[Clé]` | guides ANSSI, NIST SP 800-61, RFC | Renvoi vers la bibliographie (`## Bibliographie`) ou les références (`## N. References`). | `[3]`, `[SP800-150]`, `[HTTP]` |
+| `[RFCxxxx]` | RFC | Renvoi vers une autre RFC, listée dans `## N. References` ; la ligne donne le lien `Entrée de la base : …` quand la RFC citée est dans la base. | `[RFC2119]` |
+| `§N.N` | RFC | Section de la RFC (numéro du titre, sans le point final). C'est la forme de citation à privilégier : « RFC 9325 §3.1.1 ». | `§3.1.1` |
+| `En` | RFC (annexe CyberSource) | Exigence n de l'annexe « Exigences BCP 14 », générée à la conversion. Unique **seulement dans sa RFC** et renumérotée si la RFC est reconvertie : citer d'abord la section (« RFC 9325 §3.1.1, E1 »). | `E12` |
+| `RFC N`, `BCP n`, `STD n` | RFC | Numéro de document, et série qui regroupe une ou plusieurs RFC (BCP = bonne pratique, STD = standard Internet). Une série survit aux remplacements de RFC. | `RFC 9325`, `BCP 195` |
 | référence du document | `version_document` | Référence officielle du PDF, reprise telle quelle. | `ANSSI-PA-099`, `DAT-NT-006/ANSSI/SDE/NP`, `NIST CSWP 29` |
 
 ## 2. Niveaux et échelles
@@ -32,8 +36,16 @@ La recherche du MCP ignore la casse et les accents : `événement` et `évèneme
 | Tiers CSF | NIST CSF 2.0 | Tier 1 Partial < Tier 2 Risk Informed < Tier 3 Repeatable < Tier 4 Adaptive | Appendix B |
 | Tiers d'administration | Active Directory, administration sécurisée | Tier 0 (cœur de confiance : annuaire et ce qui le contrôle) > Tier 1 (serveurs et applications) > Tier 2 (postes et utilisateurs) ; `T0` = Tier 0 | dans le texte |
 | Règle / recommandation | mécanismes cryptographiques | Reco (conseil) < Règle (exigence) | préfixe de l'identifiant |
+| Exigence BCP 14 (RFC 2119, RFC 8174) | RFC | MAY = OPTIONAL (permis) < SHOULD = RECOMMENDED (attendu, sauf raison valable et comprise) < MUST = REQUIRED = SHALL (obligatoire). Formes négatives : SHOULD NOT = NOT RECOMMENDED < MUST NOT = SHALL NOT (interdit). | dans la phrase ; colonne `· MOT-CLÉ ·` de l'annexe |
+| Suffixes de niveau | RFC 8221, RFC 8247 (algorithmes IPsec/IKEv2) | `SHOULD-` (pourra descendre à MAY), `SHOULD+` (pourra devenir MUST), `MUST-` (pourra descendre à SHOULD) | tableaux d'algorithmes |
+| Statut de RFC | RFC | Informational, Experimental (pas des standards) ; Proposed Standard < Draft Standard < Internet Standard (STD) ; BCP = bonne pratique, de même force qu'un standard | `version_document` du texte |
 
 **Attention** : « Tier » a deux sens sans rapport. Chez l'ANSSI, c'est une zone d'administration (Tier 0 = la plus sensible). Chez le NIST, c'est un niveau de maturité (Tier 4 = le plus élevé).
+
+**RFC** :
+- Seuls les mots-clés **en majuscules** sont normatifs (RFC 8174) : « must » ou « should » en minuscules ont leur sens ordinaire en anglais, et ne figurent pas dans l'annexe d'exigences. MAY et OPTIONAL sont normatifs mais exclus de l'annexe.
+- **Proposed Standard** est un vrai standard, et la plupart des protocoles en vigueur (TLS 1.3, OAuth 2.0, JWT…) en restent à ce statut : il ne signifie pas « brouillon ». Les brouillons sont les Internet-Drafts, absents de la base.
+- Une RFC n'est jamais modifiée : elle est mise à jour (« Updated by ») ou remplacée (« Obsoleted by »). La base ne contient que des RFC en vigueur à leur conversion ; avant de recommander un protocole ou un algorithme, chercher aussi les RFC qui le déprécient (`rechercher` « deprecating » avec `dans_textes`).
 
 ## 3. Termes et variantes
 

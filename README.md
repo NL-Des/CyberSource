@@ -4,12 +4,14 @@ Base de connaissances personnelle et privée sur la cybersécurité, écrite en 
 
 ## Objectifs
 - **Centraliser** les références utiles en cybersécurité : référentiels, organismes, outils, bases de vulnérabilités.
+- **Citer le texte normatif exact** : guides ANSSI, NIST et CNIL, et RFC de l'IETF utiles à la conception et à la relecture de code sécurisé, convertis en Markdown et consultables section par section.
 - **Servir de source fiable pour les IA** : chaque entrée est un fichier Markdown avec un frontmatter structuré (type, domaines, source, date de vérification).
 
 ## Périmètre
 1. **Gouvernance et conformité** : ISO 27001/27005, RGPD, NIS2, DORA, EBIOS RM, PSSI.
 2. **Défensif** : journalisation, détection, réponse à incident, durcissement.
 3. **Offensif** : documentation des techniques d'attaque (MITRE ATT&CK, OWASP), sans usage pratique.
+4. **Protocoles et développement sécurisé** : RFC en vigueur sur TLS, PKI, primitives cryptographiques, JOSE/JWT, OAuth, authentification, HTTP et web, DNS, e-mail, SSH et IPsec.
 
 ## Vue d'ensemble
 ```mermaid
@@ -32,16 +34,16 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 
 | Dossier | Contenu |
 |---|---|
-| [10-referentiels/](10-referentiels/) | Normes, réglementations, méthodes, bases de référence |
+| [10-referentiels/](10-referentiels/) | Normes, réglementations, méthodes, bases de référence, RFC (`rfc-N.md`) |
 | [20-guides/](20-guides/) | Guides et recommandations |
 | [30-outils/](30-outils/) | Services utilisables directement en ligne |
 | [40-depots/](40-depots/) | Dépôts GitHub et sites de téléchargement de logiciels |
 | [50-statuts/](50-statuts/) | Pages d'état des services critiques |
 | [60-veille/](60-veille/) | Flux d'actualité et d'alertes à suivre soi-même |
-| [_textes/](_textes/) | Textes intégraux des PDF officiels, en Markdown |
+| [_textes/](_textes/) | Textes intégraux des PDF officiels et des RFC, en Markdown |
 | [_templates/](_templates/) | Modèles pour créer une entrée |
 | [_conventions/](_conventions/) | Conventions détaillées, un fichier par tâche |
-| [tools/](tools/) | Outillage Go (lint, index, serveur MCP) |
+| [tools/](tools/) | Outillage Go (lint, index, conversion des RFC, serveur MCP) |
 
 Les conventions (frontmatter, tags, nommage, textes intégraux, outillage) sont découpées par tâche dans [_conventions/](_conventions/) ; [architecture.md](architecture.md) en donne l'index.
 
@@ -68,6 +70,9 @@ sequenceDiagram
     S-->>C: contenu de la section
     C-->>U: réponse sourcée
 ```
+
+### Citer une RFC
+Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion par `cyber rfc`. Chaque texte se termine par l'annexe « Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED, numérotée `E1`, `E2`… avec sa section. Une exigence se cite par sa RFC et sa section, par exemple **RFC 9325 §3.1.1** (« Implementations MUST NOT negotiate SSL version 2. »). Avant de recommander un protocole ou un algorithme, on cherche aussi les RFC qui le déprécient (ex. RFC 8996 pour TLS 1.0/1.1, RFC 9155 pour MD5/SHA-1 dans TLS 1.2). Lecture des niveaux d'exigence : [_conventions/lexique.md](_conventions/lexique.md).
 
 Prérequis : [Go](https://go.dev/dl/) installé. Pour la configuration depuis un autre projet, il faut aussi la commande `claude` (Claude Code en ligne de commande).
 
@@ -140,6 +145,6 @@ Le serveur trouve la racine de la base en remontant les dossiers jusqu'à celui 
 - **Un fichier = une entrée**, avec un frontmatter YAML typé.
 - **Dossier = nature, tags = thématique.**
 - **Fiabilité traçable** : chaque entrée indique sa source et la date de sa dernière vérification.
-- **Aucune donnée dynamique stockée** : les états de service, versions et dates de mise à jour se consultent via le lien de l'entrée.
+- **Aucune donnée dynamique stockée** : les états de service, versions et dates de mise à jour se consultent via le lien de l'entrée. De même, le statut d'une RFC (« obsolète », « remplacée par ») n'est pas stocké : seules des RFC en vigueur sont intégrées.
 - **Aucun PDF versionné** : on garde le lien officiel, et une copie locale éventuelle va dans `_cache/` (ignoré par git). Le texte intégral converti en Markdown va dans `_textes/`, pour que les IA puissent le consulter.
 - **Français par défaut**, sources en anglais acceptées.

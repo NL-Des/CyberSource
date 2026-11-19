@@ -57,6 +57,8 @@ verifie_le: 2026-11-10
 | `reverse` | rétro-ingénierie, analyse de binaires et de logiciels malveillants |
 | `veille` | actualité, alertes |
 
+**Ordre** : le premier domaine de la liste est le domaine principal de l'entrée, celui de son objet. Les suivants sont des domaines secondaires, par ordre d'importance (ex. RFC 9325, recommandations TLS : `[crypto, reseau, durcissement]` ; RFC 4251, architecture SSH : `[reseau, systeme]`). Un document qui porte sur le choix ou l'abandon d'algorithmes commence par `crypto`, quel que soit le protocole (RFC 8709, Ed25519 dans SSH : `[crypto, reseau, systeme]`). Le filtrage sur `domaines` ne dépend pas de l'ordre.
+
 Pour ajouter un domaine, on le déclare d'abord dans ce tableau : `cyber lint` refusera les valeurs inconnues. Il faut ensuite l'ajouter dans `tools/internal/schema`, sinon `go test` échoue.
 
 ## Données dynamiques

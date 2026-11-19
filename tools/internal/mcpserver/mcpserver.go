@@ -18,7 +18,7 @@ import (
 )
 
 // Version du serveur annoncée aux clients.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 // Query regroupe les filtres de recherche ; un filtre vide est ignoré.
 type Query struct {
@@ -28,7 +28,7 @@ type Query struct {
 	Source   string   `json:"source,omitempty" jsonschema:"officielle, communautaire ou commerciale"`
 	Langue   string   `json:"langue,omitempty" jsonschema:"fr ou en"`
 	// DansTextes étend la recherche aux textes intégraux (`_textes/`).
-	DansTextes bool `json:"dans_textes,omitempty" jsonschema:"chercher aussi les mots dans les textes intégraux des guides (PDF convertis) ; renvoie les sections concernées avec un extrait, à lire ensuite avec lire_texte"`
+	DansTextes bool `json:"dans_textes,omitempty" jsonschema:"chercher aussi les mots dans les textes intégraux (PDF officiels et RFC convertis) ; renvoie les sections concernées avec un extrait, à lire ensuite avec lire_texte"`
 }
 
 // Summary est le résumé d'une entrée renvoyé par la recherche.
@@ -154,6 +154,7 @@ type TexteOutput struct {
 	Chemin          string           `json:"chemin"`
 	Entree          string           `json:"entree"`
 	PDF             string           `json:"pdf,omitempty"`
+	TexteSource     string           `json:"texte_source,omitempty"`
 	VersionDocument string           `json:"version_document,omitempty"`
 	ConvertiLe      string           `json:"converti_le,omitempty"`
 	Sommaire        []textes.Section `json:"sommaire,omitempty"`
@@ -175,7 +176,7 @@ func ReadTexte(root string, in TexteInput) (TexteOutput, error) {
 	if err != nil {
 		return TexteOutput{}, err
 	}
-	out := TexteOutput{Chemin: t.Chemin, Entree: t.Entree, PDF: t.PDF, VersionDocument: t.VersionDocument, ConvertiLe: t.ConvertiLe}
+	out := TexteOutput{Chemin: t.Chemin, Entree: t.Entree, PDF: t.PDF, TexteSource: t.TexteSource, VersionDocument: t.VersionDocument, ConvertiLe: t.ConvertiLe}
 	if strings.TrimSpace(in.Section) == "" {
 		out.Sommaire = t.Sections
 		return out, nil
@@ -193,8 +194,12 @@ func New(root string) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "cybersource", Title: "CyberSource", Version: Version}, &mcp.ServerOptions{
 		Instructions: "Base de connaissances privée sur la cybersécurité (référentiels, guides, outils, dépôts, pages de statut, sources de veille). " +
 			"Chercher avec `rechercher`, puis lire une entrée avec `lire_entree`. Privilégier les entrées `source: officielle`. " +
-			"Certaines entrées ont un `texte_integral` (PDF officiel converti en Markdown) : `rechercher` avec `dans_textes` renvoie les sections qui contiennent les mots, " +
-			"et `lire_texte` donne le sommaire puis une section à la fois. Ne pas lire un texte entier quand une section suffit.",
+			"Certaines entrées ont un `texte_integral` (PDF officiel ou RFC converti en Markdown) : `rechercher` avec `dans_textes` renvoie les sections qui contiennent les mots, " +
+			"et `lire_texte` donne le sommaire puis une section à la fois. Ne pas lire un texte entier quand une section suffit. " +
+			"Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion ; leur texte se termine par l'annexe " +
+			"« Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED (identifiants E1, E2…, avec sa section §N.N). " +
+			"Citer une exigence par sa RFC et sa section (ex. RFC 9325 §3.1.1). Avant de recommander un protocole ou un algorithme, chercher aussi les RFC qui le déprécient " +
+			"(ex. `rechercher` « deprecating » avec `dans_textes` : RFC 8996 pour TLS 1.0/1.1, RFC 9155 pour MD5/SHA-1 dans TLS 1.2).",
 	})
 	ro := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
@@ -218,7 +223,7 @@ func New(root string) *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "lire_texte",
-		Description: "Lit le texte intégral d'une entrée (PDF officiel converti en Markdown). Sans `section`, renvoie le sommaire (numéro, niveau, titre, taille) ; avec `section` (numéro ou titre), renvoie cette section et ses sous-sections. Si plusieurs sections correspondent au titre, renvoie leur liste (numéro, titre, section parente) : redemander alors la bonne par son numéro.",
+		Description: "Lit le texte intégral d'une entrée (PDF officiel ou RFC converti en Markdown). Sans `section`, renvoie le sommaire (numéro, niveau, titre, taille) ; avec `section` (numéro ou titre), renvoie cette section et ses sous-sections. Si plusieurs sections correspondent au titre, renvoie leur liste (numéro, titre, section parente) : redemander alors la bonne par son numéro.",
 		Annotations: ro,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in TexteInput) (*mcp.CallToolResult, TexteOutput, error) {
 		out, err := ReadTexte(root, in)

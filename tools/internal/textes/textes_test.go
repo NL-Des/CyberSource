@@ -146,3 +146,28 @@ func TestReadRejectsOutside(t *testing.T) {
 		}
 	}
 }
+
+func TestParseTexteSource(t *testing.T) {
+	tx, err := Parse("_textes/rfc-1.md", "---\nentree: 10-referentiels/rfc-1.md\ntexte_source: https://www.rfc-editor.org/rfc/rfc1.txt\nconverti_le: 2026-11-19\n---\n## 1. Introduction\n\nTexte.\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tx.TexteSource != "https://www.rfc-editor.org/rfc/rfc1.txt" || tx.PDF != "" {
+		t.Errorf("texte_source = %q, pdf = %q", tx.TexteSource, tx.PDF)
+	}
+}
+
+func TestSectionNumero(t *testing.T) {
+	tx, err := Parse("_textes/rfc-1.md", "---\nentree: 10-referentiels/rfc-1.md\n---\n"+
+		"## 3. General\n\n### 3.1. Versions\n\n#### 3.1.1. SSL/TLS\n\nMUST NOT.\n\n#### 3.1.2. DTLS\n\n"+
+		"## Annexe CyberSource — Exigences BCP 14\n\n### §3.1.1 SSL/TLS\n\n- **E1** · MUST NOT · §3.1.1 — MUST NOT.\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for ref, want := range map[string]string{"3.1.1": "3.1.1. SSL/TLS", "3.1": "3.1. Versions", "3.1.1.": "3.1.1. SSL/TLS", "§3.1.1": "§3.1.1 SSL/TLS"} {
+		s, _, err := tx.Section(ref)
+		if err != nil || s.Titre != want {
+			t.Errorf("Section(%q) = %q, %v ; attendu %q", ref, s.Titre, err, want)
+		}
+	}
+}

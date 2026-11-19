@@ -28,6 +28,7 @@ func TestCheck(t *testing.T) {
 		want []want // liste exhaustive des problèmes attendus
 	}{
 		{"10-referentiels/valide.md", nil},
+		{"10-referentiels/rfc-valide.md", nil},
 		{"30-outils/champs-vides.md", nil},
 		{"10-referentiels/champ-manquant.md", []want{{Error, "champ obligatoire manquant : `lien`"}}},
 		{"20-guides/type-incoherent.md", []want{{Error, "incohérent avec le dossier"}}},
@@ -102,15 +103,17 @@ func TestCheckTextes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Textes != 3 {
-		t.Errorf("Textes = %d, attendu 3", res.Textes)
+	if res.Textes != 6 {
+		t.Errorf("Textes = %d, attendu 6", res.Textes)
 	}
 	byPath := map[string][]Issue{}
 	for _, i := range res.Issues {
 		byPath[i.Path] = append(byPath[i.Path], i)
 	}
-	if got := byPath["_textes/valide.md"]; len(got) != 0 {
-		t.Errorf("valide.md : %v", got)
+	for _, p := range []string{"_textes/valide.md", "_textes/rfc-valide.md"} {
+		if got := byPath[p]; len(got) != 0 {
+			t.Errorf("%s : %v", p, got)
+		}
 	}
 	tests := map[string][]want{
 		"_textes/orphelin.md": {
@@ -120,6 +123,15 @@ func TestCheckTextes(t *testing.T) {
 			{Warning, "champ inconnu : `note`"},
 		},
 		"_textes/mauvais-nom.md": {{Error, "doit porter le nom de son entrée"}},
+		"_textes/sans-source.md": {
+			{Error, "doit porter le nom de son entrée"},
+			{Error, "champ obligatoire manquant : `pdf` ou `texte_source`"},
+		},
+		"_textes/deux-sources.md": {
+			{Error, "doit porter le nom de son entrée"},
+			{Error, "`pdf` et `texte_source` sont exclusifs"},
+			{Error, "`texte_source` invalide"},
+		},
 	}
 	for p, ws := range tests {
 		got := byPath[p]
@@ -141,7 +153,7 @@ func TestCheckTextes(t *testing.T) {
 
 	var buf bytes.Buffer
 	res.Print(&buf)
-	if !strings.Contains(buf.String(), ", 3 textes intégraux, ") {
+	if !strings.Contains(buf.String(), ", 6 textes intégraux, ") {
 		t.Errorf("résumé sans les textes :\n%s", buf.String())
 	}
 }

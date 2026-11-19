@@ -1,8 +1,8 @@
 # Textes intégraux (`_textes/`)
 
-À lire pour convertir un PDF officiel en Markdown, ou pour comprendre comment le MCP lit ces textes.
+À lire pour convertir un PDF officiel ou une RFC en Markdown, ou pour comprendre comment le MCP lit ces textes.
 
-Les PDF officiels sont convertis en Markdown pour que le serveur MCP puisse les consulter section par section. Les PDF ne sont jamais versionnés, alors que les textes convertis le sont.
+Les PDF officiels et les RFC sont convertis en Markdown pour que le serveur MCP puisse les consulter section par section. Les PDF ne sont jamais versionnés, alors que les textes convertis le sont. Les RFC ont leur propre procédure, automatique : voir [§ RFC](#rfc).
 
 ## Fichiers
 - **PDF téléchargé** : `_cache/<nom-de-l-entree>.pdf` (ex. `_cache/recommandations-tls-anssi.pdf`). Un PDF qui n'a pas encore d'entrée prend un nom en kebab-case, et son entrée est créée au moment de la conversion.
@@ -14,12 +14,13 @@ Vérifié par `cyber lint` :
 ```yaml
 ---
 entree: 20-guides/recommandations-tls-anssi.md   # obligatoire : chemin de l'entrée
-pdf: https://messervices.cyber.gouv.fr/documents-guides/….pdf   # obligatoire : URL officielle du PDF
+pdf: https://messervices.cyber.gouv.fr/documents-guides/….pdf   # URL officielle du PDF (ou texte_source)
 version_document: "1.2 (2020-03-26), SDE-NT-35/ANSSI/SDE/NP"   # facultatif : version indiquée dans le PDF
 converti_le: 2026-11-12                          # obligatoire : date de conversion
 ---
 ```
 
+- **`pdf` ou `texte_source`** : un texte a **exactement un** des deux champs, avec une URL `http(s)`. `pdf` désigne le PDF officiel ; `texte_source` désigne le texte officiel quand ce n'est pas un PDF (RFC : `https://www.rfc-editor.org/rfc/rfcN.txt`).
 - **`version_document`** : version et date indiquées dans le PDF, avec la référence officielle si elle existe, sous la forme `"<version> (<date>), <référence>"`. La date est au format ISO, avec la précision que donne le PDF : `AAAA-MM-JJ`, `AAAA-MM` ou `AAAA` (ex. `"1.0 (2013-03-30), DAT-NT-006/ANSSI/SDE/NP"`, `"2.0 (2017-09)"`).
 - **`pdf`** : URL directe du PDF, trouvée sur la page indiquée par le `lien` de l'entrée. À défaut, on reprend le `lien`.
 
@@ -43,8 +44,68 @@ Exemple de référence : [_textes/politique-filtrage-pare-feu-anssi.md](../_text
 - **Langue** : les documents en anglais (NIST…) restent en anglais. Leurs identifiants (GV.OC-01…) sont conservés tels quels.
 
 ## Conversion et contrôle
-- **Conversion** : `pdftotext -layout _cache/x.pdf -` fournit le texte brut, que l'IA restructure en Markdown. Aucune commande Go n'est prévue pour cette étape.
+- **Conversion** : `pdftotext -layout _cache/x.pdf -` fournit le texte brut, que l'IA restructure en Markdown. Aucune commande Go n'est prévue pour les PDF (les RFC, elles, passent par `cyber rfc`).
 - **Contrôle après conversion** : `cyber lint` doit passer sans erreur, et le nombre de recommandations doit être le même dans le PDF et dans le Markdown. `lire_texte` doit renvoyer un sommaire conforme à la table des matières du PDF.
 
+## RFC
+Les RFC de l'IETF retenues pour la conception et la relecture de code sécurisé ont une entrée `10-referentiels/rfc-N.md` (`type: referentiel`, `organisme: IETF`, `langue: en`, `lien: https://www.rfc-editor.org/rfc/rfcN`) et un texte `_textes/rfc-N.md`. Le titre de l'entrée reprend le titre officiel, suivi de la série quand elle existe : `"RFC 9325 — Recommendations for Secure Use of … (BCP 195)"`.
+
+### Seules les RFC en vigueur
+On n'intègre que des RFC **en vigueur à la date de conversion** : ni « Obsoleted by », ni Historic. La vérification se fait avec `rfc-index.txt` (index officiel du RFC Editor, non versionné). Aucun statut n'est stocké (pas de champ « obsolète » ni « remplacée par ») : il deviendrait faux. Une RFC remplacée plus tard est remplacée dans la base par son successeur. Les RFC de **dépréciation** (ex. 8996 pour TLS 1.0/1.1, 9155 pour MD5/SHA-1 dans TLS 1.2) font partie du corpus : l'information « déprécié » se trouve donc par la recherche.
+
+### Conversion par `cyber rfc`
+La conversion n'est **pas** faite par l'IA mais par la commande `cyber rfc` (détails : [outillage.md](outillage.md)), à partir des fichiers officiels `rfcN.txt` :
+
+```bash
+cd tools
+go run ./cmd/cyber rfc --source "<dossier des rfcN.txt>"          # toutes les entrées RFC sans texte
+go run ./cmd/cyber rfc --source "<dossier>" --force 9325           # reconvertir une RFC existante
+go run ./cmd/cyber rfc --source "<dossier>" --sortie /tmp/x 9325   # aperçu hors de _textes/
+```
+
+Pour ajouter une RFC : créer l'entrée, lancer `cyber rfc`, puis `cyber lint` et `cyber index`. Si `rfc-index.txt` est dans le dossier source, la commande refuse une RFC obsolète ou historique, sauf avec `--force`.
+
+Frontmatter produit :
+
+```yaml
+---
+entree: 10-referentiels/rfc-9325.md
+texte_source: https://www.rfc-editor.org/rfc/rfc9325.txt
+version_document: "BCP 195 (2022-11), RFC 9325"
+converti_le: 2026-11-19
+---
+```
+
+`version_document` a la forme `"<catégorie> (<AAAA-MM>), RFC N"`. La catégorie est la série (`BCP 195`, `STD 13`) ou, à défaut, le statut de l'index (`Proposed Standard`, `Draft Standard`, `Informational`…).
+
+### Éléments retirés
+- Bloc d'en-tête, Status of This Memo, Copyright Notice, Table of Contents.
+- En-têtes et pieds de page (`RFC 9325 … November 2022`, `… [Page 5]`) et sauts de page.
+- **Données personnelles** : Authors' Addresses, remerciements et contributeurs, noms des auteurs des références (en tête, et devant chaque document d'une référence de série `[BCP195]`). Une adresse e-mail ou un nom de personne restant dans le texte est remplacé par `[données personnelles retirées]`.
+
+### Mise en forme
+- `## Abstract`, puis les sections avec leur ponctuation (`## 3. Title`, `### 3.1. Title`), les annexes (`## Appendix A. Title`) et les références (`## 8. References`, `### 8.1. Normative References`).
+- Références en liste `- [RFC2119] …`. Quand la RFC citée est dans la base, la ligne se termine par `Entrée de la base : [RFC 2119](../10-referentiels/rfc-2119.md)`. Une référence de série (`[BCP195]`, `[STD13]`) renvoie à chaque RFC de la base qu'elle cite (`Entrées de la base : [RFC 8996](…), [RFC 9325](…)`).
+- Paragraphes recollés sur une ligne, y compris à travers un saut de page ; puces et listes numérotées en listes Markdown.
+- Glossaires (`$ terme`, RFC 4949 et 6973) : un titre par terme, un niveau sous la section (`### 3DES`), suivi de la définition. Des synonymes présentés ensemble partagent un titre (`### Diffie-Hellman / Diffie-Hellman-Merkle`). `lire_texte` renvoie ainsi une définition seule.
+- Figures, ABNF, code et art ASCII dans des blocs de code, avec le texte exact. Les tableaux du format v3 (`+===+`) deviennent des tableaux Markdown quand l'analyse réussit, sinon ils restent en bloc de code.
+
+### Annexe d'exigences BCP 14
+Si la RFC cite BCP 14 (RFC 2119 ou RFC 8174), le texte se termine par une annexe générée, `## Annexe CyberSource — Exigences BCP 14`. Elle reprend **mot pour mot** chaque phrase qui contient un mot-clé normatif, regroupée par section :
+
+```markdown
+### §3.1.1 SSL/TLS Protocol Versions
+
+- **E1** · MUST NOT · §3.1.1 — Implementations MUST NOT negotiate SSL version 2.
+```
+
+- Mots-clés retenus, en majuscules uniquement : MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED. MAY et OPTIONAL sont exclus (permissifs, ils ajoutent du bruit).
+- Ne comptent pas : un mot-clé entre guillemets (phrase type de la section Terminology, citation) ou suivi d'un trait d'union (« MUST-level »).
+- Dans un tableau, une cellule qui ne contient que le niveau (`MUST`, `SHOULD+`, `MUST-` : RFC 8221, 8247) est aussi retenue.
+- Les identifiants `E1`, `E2`… sont séquentiels et uniques **dans leur texte** seulement. Lecture et citation : [lexique.md](lexique.md).
+
+### Contrôle
+`cyber lint` doit passer sans erreur, et `lire_texte` doit renvoyer un sommaire conforme à la Table of Contents de la RFC. Pour une reconversion, comparer le nombre de phrases normatives du texte source et de l'annexe, et vérifier qu'aucune ligne `[Page n]` ne subsiste.
+
 ## Lecture par le MCP
-`lire_texte` sans `section` renvoie le sommaire (numéro, niveau, titre, taille). Avec `section` (numéro ou titre), il renvoie cette section et ses sous-sections. Un titre est cherché en trois passes : titre exact, puis identifiant exact (partie avant « — », ex. `R1` ne renvoie pas `R10`, `Fiche 2` ne renvoie pas `Fiche 20`), puis correspondance partielle. Si une passe trouve plusieurs sections (titre répété comme « Pour aller plus loin » dans chaque fiche CNIL, ou identifiant répété dans le PDF comme `PR.DS-11.N1`), aucune n'est choisie : `lire_texte` liste les candidates avec leur numéro et leur section parente, et on redemande la bonne par son numéro. Les titres en double restent donc fidèles au PDF. `rechercher` avec `dans_textes: true` renvoie, pour chaque texte, jusqu'à 5 sections qui contiennent tous les mots, avec un extrait. La recherche ignore la casse et les accents.
+`lire_texte` sans `section` renvoie le sommaire (numéro, niveau, titre, taille). Avec `section` (numéro ou titre), il renvoie cette section et ses sous-sections. Un titre est cherché en quatre passes : titre exact, puis identifiant exact (partie avant « — », ex. `R1` ne renvoie pas `R10`, `Fiche 2` ne renvoie pas `Fiche 20`), puis numéro de section en tête du titre (`3.1` renvoie « 3.1. Title », pas « 3.1.1. Title »), puis correspondance partielle. Si une passe trouve plusieurs sections (titre répété comme « Pour aller plus loin » dans chaque fiche CNIL, ou identifiant répété dans le PDF comme `PR.DS-11.N1`), aucune n'est choisie : `lire_texte` liste les candidates avec leur numéro et leur section parente, et on redemande la bonne par son numéro. Les titres en double restent donc fidèles au PDF. `rechercher` avec `dans_textes: true` renvoie, pour chaque texte, jusqu'à 5 sections qui contiennent tous les mots, avec un extrait. La recherche ignore la casse et les accents.

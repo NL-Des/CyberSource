@@ -10,12 +10,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"cybersource/tools/internal/index"
 	"cybersource/tools/internal/lint"
 	"cybersource/tools/internal/mcpserver"
 	"cybersource/tools/internal/repo"
+	"cybersource/tools/internal/rfc"
 )
 
 const usage = `Utilisation : cyber <commande> [options]
@@ -24,6 +26,7 @@ Commandes :
   lint     valide le frontmatter de toutes les entrées
   index    génère index.json (pour une IA ou un script) et catalogue.md (lecture humaine)
   mcp      sert la base à une IA via le protocole MCP (stdio, lecture seule)
+  rfc      convertit les RFC (rfcN.txt) des entrées IETF en textes intégraux
 
 « cyber <commande> -h » affiche les options d'une commande.
 `
@@ -41,6 +44,8 @@ func main() {
 		code = runIndex(os.Args[2:], os.Stdout, os.Stderr)
 	case "mcp":
 		code = runMCP(os.Args[2:], os.Stderr)
+	case "rfc":
+		code = runRFC(os.Args[2:], os.Stderr)
 	case "-h", "--help", "help":
 		fmt.Fprint(os.Stdout, usage)
 	default:
@@ -150,6 +155,43 @@ func runMCP(args []string, stderr io.Writer) int {
 	}
 	// stdout est réservé au protocole : tout message va sur stderr.
 	if err := mcpserver.Run(context.Background(), dir); err != nil {
+		fmt.Fprintln(stderr, "erreur :", err)
+		return 1
+	}
+	return 0
+}
+
+func runRFC(args []string, stderr io.Writer) int {
+	fs := flag.NewFlagSet("rfc", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Utilisation : cyber rfc --source <dossier RFC> [--force] [--sortie <dossier>] [N…]")
+		fmt.Fprintln(stderr, "Convertit <source>/rfcN.txt en _textes/rfc-N.md pour chaque entrée 10-referentiels/rfc-N.md (organisme IETF) sans texte.")
+		fs.PrintDefaults()
+	}
+	root := fs.String("root", "", rootHelp)
+	source := fs.String("source", "", "dossier qui contient les rfcN.txt et, s'il existe, rfc-index.txt (refus des RFC obsolètes ou historiques)")
+	force := fs.Bool("force", false, "reconvertir les textes existants et accepter les RFC obsolètes ou historiques")
+	sortie := fs.String("sortie", "", "écrire dans ce dossier au lieu de _textes/ (aperçu ; numéros obligatoires, entrée non exigée)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	var nums []int
+	for _, a := range fs.Args() {
+		n, err := strconv.Atoi(a)
+		if err != nil || n <= 0 {
+			fmt.Fprintf(stderr, "numéro de RFC invalide %q\n", a)
+			return 2
+		}
+		nums = append(nums, n)
+	}
+	dir, err := resolveRoot(*root)
+	if err != nil {
+		fmt.Fprintln(stderr, "erreur :", err)
+		return 1
+	}
+	o := rfc.Options{Source: *source, Sortie: *sortie, Force: *force, Numeros: nums, Now: time.Now()}
+	if err := rfc.Run(dir, o, stderr); err != nil {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1
 	}

@@ -1,0 +1,29 @@
+9325 Recommendations for Secure Use of Transport Layer Security (TLS) and
+     Datagram Transport Layer Security (DTLS). Y. Sheffer, P. Saint-
+     Andre, T. Fossati. November 2022. (Format: HTML, TXT, PDF, XML)
+     (Obsoletes RFC7525) (Updates RFC5288, RFC6066) (Updated by RFC9852,
+     RFC10015) (Also BCP195) (Status: BEST CURRENT PRACTICE) (DOI:
+     10.17487/RFC9325)
+
+5280 Internet X.509 Public Key Infrastructure Certificate and Certificate
+     Revocation List (CRL) Profile. D. Cooper, S. Santesson, S. Farrell,
+     S. Boeyen, R. Housley, W. Polk. May 2008. (Format: TXT, HTML)
+     (Obsoletes RFC3280, RFC4325, RFC4630) (Updated by RFC6818, RFC8398,
+     RFC8399, RFC9549, RFC9598, RFC9608, RFC9618, RFC9925, RFC10007)
+     (Status: PROPOSED STANDARD) (DOI: 10.17487/RFC5280)
+
+1035 Domain names - implementation and specification. P. Mockapetris.
+     November 1987. (Format: TXT, HTML) (Obsoletes RFC882, RFC883,
+     RFC973) (Updated by RFC1101, RFC1183, RFC1348, RFC1876, RFC1982,
+     RFC1995, RFC1996, RFC2065, RFC2136, RFC2137, RFC2181, RFC2308,
+     RFC2535, RFC2673, RFC2845, RFC3425, RFC3658, RFC4033, RFC4034,
+     RFC4035, RFC4343, RFC5936, RFC5966, RFC6604, RFC7766, RFC8482,
+     RFC8490, RFC8767, RFC9619) (Also STD13) (Status: INTERNET STANDARD)
+     (DOI: 10.17487/RFC1035)
+
+7525 Recommendations for Secure Use of Transport Layer Security (TLS) and
+     Datagram Transport Layer Security (DTLS). Y. Sheffer, R. Holz, P.
+     Saint-Andre. May 2015. (Format: TXT, HTML) (Obsoleted by RFC9325)
+     (Updated by RFC8996) (Status: BEST CURRENT PRACTICE) (DOI:
+     10.17487/RFC7525)
+

@@ -140,10 +140,18 @@ func CheckTexte(relPath, content string, entries map[string]bool, now time.Time)
 		errf("frontmatter : %v", err)
 		return issues
 	}
-	for _, f := range []string{textes.FieldEntree, textes.FieldPDF, textes.FieldConvertiLe} {
+	for _, f := range []string{textes.FieldEntree, textes.FieldConvertiLe} {
 		if fm.IsEmpty(f) {
 			errf("champ obligatoire manquant : `%s`", f)
 		}
+	}
+	// Source officielle : exactement un des deux champs.
+	hasPDF, hasSrc := !fm.IsEmpty(textes.FieldPDF), !fm.IsEmpty(textes.FieldTexteSource)
+	switch {
+	case !hasPDF && !hasSrc:
+		errf("champ obligatoire manquant : `%s` ou `%s`", textes.FieldPDF, textes.FieldTexteSource)
+	case hasPDF && hasSrc:
+		errf("`%s` et `%s` sont exclusifs : n'en garder qu'un", textes.FieldPDF, textes.FieldTexteSource)
 	}
 	for _, f := range fm.Fields {
 		if !schema.Contains(textes.KnownFields, f.Key) {
@@ -160,11 +168,14 @@ func CheckTexte(relPath, content string, entries map[string]bool, now time.Time)
 			errf("le fichier doit porter le nom de son entrée : %q", path.Base(v))
 		}
 	}
-	if !fm.IsEmpty(textes.FieldPDF) {
-		v, _ := fm.Scalar(textes.FieldPDF)
-		u, err := url.Parse(strings.TrimSpace(v))
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if hasPDF {
+		if v, _ := fm.Scalar(textes.FieldPDF); !isHTTPURL(v) {
 			errf("`pdf` invalide %q : attendu l'URL officielle du PDF", v)
+		}
+	}
+	if hasSrc {
+		if v, _ := fm.Scalar(textes.FieldTexteSource); !isHTTPURL(v) {
+			errf("`texte_source` invalide %q : attendu l'URL officielle du texte", v)
 		}
 	}
 	if !fm.IsEmpty(textes.FieldConvertiLe) {
@@ -275,9 +286,7 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 
 	// lien : URL absolue http/https.
 	if !fm.IsEmpty("lien") {
-		v, _ := fm.Scalar("lien")
-		u, err := url.Parse(strings.TrimSpace(v))
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		if v, _ := fm.Scalar("lien"); !isHTTPURL(v) {
 			errf("`lien` invalide %q : attendu une URL absolue http(s)", v)
 		}
 	}
@@ -291,4 +300,10 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 	}
 
 	return issues
+}
+
+// isHTTPURL indique si v est une URL absolue http(s).
+func isHTTPURL(v string) bool {
+	u, err := url.Parse(strings.TrimSpace(v))
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }

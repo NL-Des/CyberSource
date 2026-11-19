@@ -1,5 +1,5 @@
 // Package textes lit les textes intégraux de `_textes/` : des PDF officiels
-// convertis en Markdown, rattachés à une entrée. Il les découpe en sections
+// ou des RFC convertis en Markdown, rattachés à une entrée. Il les découpe en sections
 // (titres Markdown) pour qu'une IA puisse lire un sommaire, une section ou
 // des extraits, plutôt qu'un document entier de plusieurs centaines de pages.
 package textes
@@ -23,14 +23,16 @@ const Dir = "_textes"
 
 // Champs du frontmatter d'un texte.
 const (
-	FieldEntree     = "entree"
-	FieldPDF        = "pdf"
-	FieldVersionDoc = "version_document"
-	FieldConvertiLe = "converti_le"
+	FieldEntree = "entree"
+	FieldPDF    = "pdf"
+	// FieldTexteSource est l'URL du texte officiel quand ce n'est pas un PDF (RFC).
+	FieldTexteSource = "texte_source"
+	FieldVersionDoc  = "version_document"
+	FieldConvertiLe  = "converti_le"
 )
 
 // KnownFields : champs autorisés dans le frontmatter d'un texte.
-var KnownFields = []string{FieldEntree, FieldPDF, FieldVersionDoc, FieldConvertiLe}
+var KnownFields = []string{FieldEntree, FieldPDF, FieldTexteSource, FieldVersionDoc, FieldConvertiLe}
 
 // Section est une partie du texte délimitée par un titre Markdown.
 type Section struct {
@@ -47,6 +49,7 @@ type Texte struct {
 	Chemin          string    `json:"chemin"`
 	Entree          string    `json:"entree"`
 	PDF             string    `json:"pdf,omitempty"`
+	TexteSource     string    `json:"texte_source,omitempty"`
 	VersionDocument string    `json:"version_document,omitempty"`
 	ConvertiLe      string    `json:"converti_le,omitempty"`
 	Sections        []Section `json:"sommaire"`
@@ -131,6 +134,7 @@ func Parse(chemin, content string) (Texte, error) {
 		Chemin:          chemin,
 		Entree:          s(FieldEntree),
 		PDF:             s(FieldPDF),
+		TexteSource:     s(FieldTexteSource),
 		VersionDocument: s(FieldVersionDoc),
 		ConvertiLe:      s(FieldConvertiLe),
 	}
@@ -215,9 +219,10 @@ func split(body string) []Section {
 const maxCandidats = 30
 
 // Section renvoie une section par son numéro (« 3 ») ou par son titre, sans
-// casse ni accents. Le titre est cherché en trois passes : titre exact, puis
+// casse ni accents. Le titre est cherché en quatre passes : titre exact, puis
 // identifiant exact (partie avant « — », ex. « R12 », « Fiche 2 »), puis
-// correspondance partielle. Si une passe trouve plusieurs sections, aucune
+// numéro de section en tête du titre (« 3.1.1 »), puis correspondance
+// partielle. Si une passe trouve plusieurs sections, aucune
 // n'est choisie au hasard : l'erreur liste leurs numéros et leur section
 // parente, pour redemander la bonne par son numéro. Le contenu renvoyé
 // comprend les sous-sections.
@@ -234,9 +239,15 @@ func (t Texte) Section(ref string) (Section, string, error) {
 	if want == "" {
 		return Section{}, "", fmt.Errorf("section vide : donner un numéro ou un titre")
 	}
+	num := strings.TrimSuffix(want, ".")
 	passes := []func(titre string) bool{
 		func(titre string) bool { return titre == want },
 		func(titre string) bool { id, _, ok := strings.Cut(titre, " — "); return ok && id == want },
+		// Numéro de section : « 3.1 » trouve « 3.1. Titre » ou « 3.1 Titre »,
+		// mais pas « 3.1.1. Titre ».
+		func(titre string) bool {
+			return strings.HasPrefix(titre, num+". ") || strings.HasPrefix(titre, num+" ")
+		},
 		func(titre string) bool { return strings.Contains(titre, want) },
 	}
 	for _, match := range passes {

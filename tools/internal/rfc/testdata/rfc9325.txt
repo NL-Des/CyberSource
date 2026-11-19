@@ -1,0 +1,468 @@
+﻿
+
+
+
+Internet Engineering Task Force (IETF)                        Y. Sheffer
+Request for Comments: 9325                                        Intuit
+BCP: 195                                                  P. Saint-Andre
+Obsoletes: 7525                                              Independent
+Updates: 5288, 6066                                           T. Fossati
+Category: Best Current Practice                              ARM Limited
+ISSN: 2070-1721                                            November 2022
+
+
+  Recommendations for Secure Use of Transport Layer Security (TLS) and
+                Datagram Transport Layer Security (DTLS)
+
+Abstract
+
+   Transport Layer Security (TLS) and Datagram Transport Layer Security
+   (DTLS) are used to protect data exchanged over a wide range of
+   application protocols and can also form the basis for secure
+   transport protocols.  Over the years, the industry has witnessed
+   several serious attacks on TLS and DTLS, including attacks on the
+   most commonly used cipher suites and their modes of operation.  This
+   document provides the latest recommendations for ensuring the
+   security of deployed services that use TLS and DTLS.  These
+   recommendations are applicable to the majority of use cases.
+
+   RFC 7525, an earlier version of the TLS recommendations, was
+   published when the industry was transitioning to TLS 1.2.  Years
+   later, this transition is largely complete, and TLS 1.3 is widely
+   available.  This document updates the guidance given the new
+   environment and obsoletes RFC 7525.  In addition, this document
+   updates RFCs 5288 and 6066 in view of recent attacks.
+
+Status of This Memo
+
+   This memo documents an Internet Best Current Practice.
+
+   This document is a product of the Internet Engineering Task Force
+   (IETF).  It represents the consensus of the IETF community.  It has
+   received public review and has been approved for publication by the
+   Internet Engineering Steering Group (IESG).  Further information on
+   BCPs is available in Section 2 of RFC 7841.
+
+   Information about the current status of this document, any errata,
+   and how to provide feedback on it may be obtained at
+   https://www.rfc-editor.org/info/rfc9325.
+
+Copyright Notice
+
+   Copyright (c) 2022 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents
+   (https://trustee.ietf.org/license-info) in effect on the date of
+   publication of this document.  Please review these documents
+   carefully, as they describe your rights and restrictions with respect
+   to this document.  Code Components extracted from this document must
+   include Revised BSD License text as described in Section 4.e of the
+   Trust Legal Provisions and are provided without warranty as described
+   in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+   2.  Terminology
+   3.  General Recommendations
+     3.1.  Protocol Versions
+       3.1.1.  SSL/TLS Protocol Versions
+       3.1.2.  DTLS Protocol Versions
+       3.1.3.  Fallback to Lower Versions
+     3.2.  Strict TLS
+     3.3.  Compression
+       3.3.1.  Certificate Compression
+     3.4.  TLS Session Resumption
+     3.5.  Renegotiation in TLS 1.2
+     3.6.  Post-Handshake Authentication
+     3.7.  Server Name Indication (SNI)
+     3.8.  Application-Layer Protocol Negotiation (ALPN)
+     3.9.  Multi-Server Deployment
+     3.10. Zero Round-Trip Time (0-RTT) Data in TLS 1.3
+   4.  Recommendations: Cipher Suites
+     4.1.  General Guidelines
+     4.2.  Cipher Suites for TLS 1.2
+       4.2.1.  Implementation Details
+     4.3.  Cipher Suites for TLS 1.3
+     4.4.  Limits on Key Usage
+     4.5.  Public Key Length
+     4.6.  Truncated HMAC
+   5.  Applicability Statement
+     5.1.  Security Services
+     5.2.  Opportunistic Security
+   6.  IANA Considerations
+   7.  Security Considerations
+     7.1.  Host Name Validation
+     7.2.  AES-GCM
+       7.2.1.   Nonce Reuse in TLS 1.2
+     7.3.  Forward Secrecy
+     7.4.  Diffie-Hellman Exponent Reuse
+     7.5.  Certificate Revocation
+   8.  References
+     8.1.  Normative References
+     8.2.  Informative References
+   Appendix A.  Differences from RFC 7525
+   Acknowledgments
+   Authors' Addresses
+
+1.  Introduction
+
+   Transport Layer Security (TLS) and Datagram Transport Layer Security
+   (DTLS) are used to protect data exchanged over a wide variety of
+   application protocols, including HTTP [RFC9112] [RFC9113], IMAP
+   [RFC9051], Post Office Protocol (POP) [STD53], SIP [RFC3261], SMTP
+   [RFC5321], and the Extensible Messaging and Presence Protocol (XMPP)
+   [RFC6120].  Such protocols use both the TLS or DTLS handshake
+   protocol and the TLS or DTLS record layer.  Although the TLS
+   handshake protocol can also be used with different record layers to
+   define secure transport protocols (the most prominent example is QUIC
+   [RFC9000]), such transport protocols are not directly in scope for
+   this document; nevertheless, many of the recommendations here might
+   apply insofar as such protocols use the TLS handshake protocol.
+
+   Over the years leading to 2015, the industry had witnessed serious
+   attacks on TLS and DTLS, including attacks on the most commonly used
+   cipher suites and their modes of operation.  For instance, both the
+   AES-CBC [RFC3602] and RC4 [RFC7465] encryption algorithms, which
+   together were once the most widely deployed ciphers, were attacked in
+   the context of TLS.  Detailed information about the attacks known
+   prior to 2015 is provided in a companion document [RFC7457] to the
+   previous version of the TLS recommendations [RFC7525], which will
+   help the reader understand the rationale behind the recommendations
+   provided here.  That document has not been updated in concert with
+   this one; instead, newer attacks are described in this document, as
+   are mitigations for those attacks.
+
+   The TLS community reacted to the attacks described in [RFC7457] in
+   several ways:
+
+   *  Detailed guidance was published on the use of TLS 1.2 [RFC5246]
+      and DTLS 1.2 [RFC6347] along with earlier protocol versions.  This
+      guidance is included in the original [RFC7525] and mostly retained
+      in this revised version; note that this guidance was mostly
+      adopted by the industry since the publication of RFC 7525 in 2015.
+
+   *  Versions of TLS earlier than 1.2 were deprecated [RFC8996].
+
+   *  Version 1.3 of TLS [RFC8446] was released, followed by version 1.3
+      of DTLS [RFC9147]; these versions largely mitigate or resolve the
+      described attacks.
+
+   Those who implement and deploy TLS and TLS-based protocols need
+   guidance on how they can be used securely.  This document provides
+   guidance for deployed services as well as for software
+   implementations, assuming the implementer expects their code to be
+   deployed in the environments defined in Section 5.  Concerning
+   deployment, this document targets a wide audience, namely all
+   deployers who wish to add authentication (be it one-way only or
+   mutual), confidentiality, and data integrity protection to their
+   communications.
+
+   The recommendations herein take into consideration the security of
+   various mechanisms, their technical maturity and interoperability,
+   and their prevalence in implementations at the time of writing.
+   Unless it is explicitly called out that a recommendation applies to
+   TLS alone or to DTLS alone, each recommendation applies to both TLS
+   and DTLS.
+
+   This document attempts to minimize new guidance to TLS 1.2
+   implementations, and the overall approach is to encourage systems to
+   move to TLS 1.3.  However, this is not always practical.  Newly
+   discovered attacks, as well as ecosystem changes, necessitated some
+   new requirements that apply to TLS 1.2 environments.  Those are
+   summarized in Appendix A.
+
+   Naturally, future attacks are likely, and this document cannot
+   address them.  Those who implement and deploy TLS/DTLS and protocols
+   based on TLS/DTLS are strongly advised to pay attention to future
+   developments.  In particular, although it is known that the creation
+   of quantum computers will have a significant impact on the security
+   of cryptographic primitives and the technologies that use them,
+   currently post-quantum cryptography is a work in progress and it is
+   too early to make recommendations; once the relevant specifications
+   are standardized in the IETF or elsewhere, this document should be
+   updated to reflect best practices at that time.
+
+   As noted, the TLS 1.3 specification resolves many of the
+   vulnerabilities listed in this document.  A system that deploys TLS
+   1.3 should have fewer vulnerabilities than TLS 1.2 or below.
+   Therefore, this document replaces [RFC7525], with an explicit goal to
+   encourage migration of most uses of TLS 1.2 to TLS 1.3.
+
+   These are minimum recommendations for the use of TLS in the vast
+   majority of implementation and deployment scenarios, with the
+   exception of unauthenticated TLS (see Section 5).  Other
+   specifications that reference this document can have stricter
+   requirements related to one or more aspects of the protocol, based on
+   their particular circumstances (e.g., for use with a specific
+   application protocol); when that is the case, implementers are
+   advised to adhere to those stricter requirements.  Furthermore, this
+   document provides a floor, not a ceiling: where feasible,
+   administrators of services are encouraged to go beyond the minimum
+   support available in implementations to provide the strongest
+   security possible.  For example, based on knowledge about the
+   deployed base for an existing application protocol and a cost-benefit
+   analysis regarding security strength vs. interoperability, a given
+   service provider might decide to disable TLS 1.2 entirely and offer
+   only TLS 1.3.
+
+   Community knowledge about the strength of various algorithms and
+   feasible attacks can change quickly, and experience shows that a Best
+   Current Practice (BCP) document about security is a point-in-time
+   statement.  Readers are advised to seek out any errata or updates
+   that apply to this document.
+
+   This document updates [RFC5288] in view of the [Boeck2016] attack.
+   See Section 7.2.1 for the details.
+
+   This document updates [RFC6066] in view of the [ALPACA] attack.  See
+   Section 3.7 for the details.
+
+2.  Terminology
+
+   A number of security-related terms in this document are used in the
+   sense defined in [RFC4949], including "attack", "authentication",
+   "certificate", "cipher", "compromise", "confidentiality",
+   "credential", "data integrity", "encryption", "forward secrecy",
+   "key", "key length", "self-signed certificate", "strength", and
+   "strong".
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+3.  General Recommendations
+
+   This section provides general recommendations on the secure use of
+   TLS.  Recommendations related to cipher suites are discussed in the
+   following section.
+
+3.1.  Protocol Versions
+
+3.1.1.  SSL/TLS Protocol Versions
+
+   It is important both to stop using old, less secure versions of SSL/
+   TLS and to start using modern, more secure versions; therefore, the
+   following are the recommendations concerning TLS/SSL protocol
+   versions:
+
+   *  Implementations MUST NOT negotiate SSL version 2.
+
+      Rationale: Today, SSLv2 is considered insecure [RFC6176].
+
+   *  Implementations MUST NOT negotiate SSL version 3.
+
+      Rationale: SSLv3 [RFC6101] was an improvement over SSLv2 and
+      plugged some significant security holes but did not support strong
+      cipher suites.  SSLv3 does not support TLS extensions, some of
+      which (e.g., renegotiation_info [RFC5746]) are security critical.
+      In addition, with the emergence of the Padding Oracle On
+      Downgraded Legacy Encryption (POODLE) attack [POODLE], SSLv3 is
+      now widely recognized as fundamentally insecure.  See [RFC7568]
+      for further details.
+
+   *  Implementations MUST NOT negotiate TLS version 1.0 [RFC2246].
+
+      Rationale: TLS 1.0 (published in 1999) does not support many
+      modern, strong cipher suites.  In addition, TLS 1.0 lacks a per-
+      record Initialization Vector (IV) for cipher suites based on
+      cipher block chaining (CBC) and does not warn against common
+      padding errors.  This and other recommendations in this section
+      are in line with [RFC8996].
+
+   *  Implementations MUST NOT negotiate TLS version 1.1 [RFC4346].
+
+      Rationale: TLS 1.1 (published in 2006) is a security improvement
+      over TLS 1.0 but still does not support certain stronger cipher
+      suites that were introduced with the standardization of TLS 1.2 in
+      2008, including the cipher suites recommended for TLS 1.2 by this
+      document (see Section 4.2 below).
+
+   *  Implementations MUST support TLS 1.2 [RFC5246].
+
+      Rationale: TLS 1.2 is implemented and deployed more widely than
+      TLS 1.3 at this time, and when the recommendations in this
+      document are followed to mitigate known attacks, the use of TLS
+      1.2 is as safe as the use of TLS 1.3.  In most application
+      protocols that reuse TLS and DTLS, there is no immediate need to
+      migrate solely to TLS 1.3.  Indeed, because many application
+      clients are dependent on TLS libraries or operating systems that
+      do not yet support TLS 1.3, proactively deprecating TLS 1.2 would
+      introduce significant interoperability issues, thus harming
+      security more than helping it.  Nevertheless, it is expected that
+      a future version of this BCP will deprecate the use of TLS 1.2
+      when it is appropriate to do so.
+
+   *  Implementations SHOULD support TLS 1.3 [RFC8446] and, if
+      implemented, MUST prefer to negotiate TLS 1.3 over earlier
+      versions of TLS.
+
+      Rationale: TLS 1.3 is a major overhaul to the protocol and
+      resolves many of the security issues with TLS 1.2.  To the extent
+      that an implementation supports TLS 1.2 (even if it defaults to
+      TLS 1.3), it MUST follow the recommendations regarding TLS 1.2
+      specified in this document.
+
+   *  New transport protocols that integrate the TLS/DTLS handshake
+      protocol and/or record layer MUST use only TLS/DTLS 1.3 (for
+      instance, QUIC [RFC9001] took this approach).  New application
+      protocols that employ TLS/DTLS for channel or session encryption
+      MUST integrate with both TLS/DTLS versions 1.2 and 1.3;
+      nevertheless, in rare cases where broad interoperability is not a
+      concern, application protocol designers MAY choose to forego TLS
+      1.2.
+
+      Rationale: Secure deployment of TLS 1.3 is significantly easier
+      and less error prone than secure deployment of TLS 1.2.  When
+      designing a new secure transport protocol such as QUIC, there is
+      no reason to support TLS 1.2.  By contrast, new application
+      protocols that reuse TLS need to support both TLS 1.3 and TLS 1.2
+      in order to take advantage of underlying library or operating
+      system support for both versions.
+
+   This BCP applies to TLS 1.3, TLS 1.2, and earlier versions.  It is
+   not safe for readers to assume that the recommendations in this BCP
+   apply to any future version of TLS.
+
+3.1.2.  DTLS Protocol Versions
+
+   DTLS, an adaptation of TLS for UDP datagrams, was introduced when TLS
+   1.1 was published.  The following are the recommendations with
+   respect to DTLS:
+
+   *  Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347].
+
+      Version 1.0 of DTLS correlates to version 1.1 of TLS (see above).
+
+   *  Implementations MUST support DTLS 1.2 [RFC6347].
+
+      Version 1.2 of DTLS correlates to version 1.2 of TLS (see above).
+      (There is no version 1.1 of DTLS.)
+
+   *  Implementations SHOULD support DTLS 1.3 [RFC9147] and, if
+      implemented, MUST prefer to negotiate DTLS version 1.3 over
+      earlier versions of DTLS.
+
+      Version 1.3 of DTLS correlates to version 1.3 of TLS (see above).
+
+3.1.3.  Fallback to Lower Versions
+
+   TLS/DTLS 1.2 clients MUST NOT fall back to earlier TLS versions,
+   since those versions have been deprecated [RFC8996].  As a result,
+   the downgrade-protection Signaling Cipher Suite Value (SCSV)
+   mechanism [RFC7507] is no longer needed for clients.  In addition,
+   TLS 1.3 implements a new version-negotiation mechanism.
+
+
+3.7.  Server Name Indication (SNI)
+
+   TLS implementations MUST support the Server Name Indication (SNI)
+   extension defined in Section 3 of [RFC6066] for those higher-level
+   protocols that would benefit from it, including HTTPS.  However, the
+   actual use of SNI in particular circumstances is a matter of local
+   policy.  At the time of writing, a technology for encrypting the SNI
+   (called Encrypted Client Hello) is being worked on in the TLS Working
+   Group [TLS-ECH].  Once that method has been standardized and widely
+   implemented, it will likely be appropriate to recommend its usage in
+   a future version of this BCP.
+
+   Rationale: SNI supports deployment of multiple TLS-protected virtual
+   servers on a single address, and therefore enables fine-grained
+   security for these virtual servers, by allowing each one to have its
+   own certificate.  However, SNI also leaks the target domain for a
+   given connection; this information leak will be closed by use of TLS
+   Encrypted Client Hello once that method has been standardized.
+
+   In order to prevent the attacks described in [ALPACA], a server that
+   does not recognize the presented server name SHOULD NOT continue the
+   handshake and instead SHOULD fail with a fatal-level
+   unrecognized_name(112) alert.  Note that this recommendation updates
+   Section 3 of [RFC6066], which stated:
+
+   |  If the server understood the ClientHello extension but does not
+   |  recognize the server name, the server SHOULD take one of two
+   |  actions: either abort the handshake by sending a fatal-level
+   |  unrecognized_name(112) alert or continue the handshake.
+
+   Clients SHOULD abort the handshake if the server acknowledges the SNI
+   extension but presents a certificate with a different hostname than
+   the one sent by the client.
+
+
+8.  References
+
+8.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC3766]  Orman, H. and P. Hoffman, "Determining Strengths For
+              Public Keys Used For Exchanging Symmetric Keys", BCP 86,
+              RFC 3766, DOI 10.17487/RFC3766, April 2004,
+              <https://www.rfc-editor.org/info/rfc3766>.
+
+
+Appendix A.  Differences from RFC 7525
+
+   This revision of the Best Current Practices contains numerous
+   changes, and this section is focused on the normative changes.
+
+   *  High-level differences:
+
+      -  Described the expectations from new TLS-incorporating transport
+         protocols and from new application protocols layered on TLS.
+
+      -  Clarified items (e.g., renegotiation) that only apply to TLS
+         1.2.
+
+      -  Changed the status of TLS 1.0 and 1.1 from "SHOULD NOT" to
+         "MUST NOT".
+
+      -  Added TLS 1.3 at a "SHOULD" level.
+
+      -  Made similar changes to DTLS.
+
+
+Acknowledgments
+
+   Thanks to Alexey Melnikov, Alvaro Retana, Andrei Popov, Ben Kaduk,
+   Christian Huitema, Corey Bonnell, Cullen Jennings, Daniel Kahn
+   Gillmor, David Benjamin, Eric Rescorla, Éric Vyncke, Francesca
+   Palombini, Hannes Tschofenig, Hubert Kario, Ilari Liusvaara, John
+   Preuß Mattsson, John R. Levine, Julien Élie, Lars Eggert, Leif
+   Johansson, Magnus Westerlund, Martin Duke, Martin Thomson, Mohit
+   Sahni, Nick Sullivan, Nimrod Aviram, Paul Wouters, Peter Gutmann,
+   Rich Salz, Robert Sayre, Robert Wilton, Roman Danyliw, Ryan Sleevi,
+   Sean Turner, Stephen Farrell, Tim Evans, Valery Smyslov, Viktor
+   Dukhovni, and Warren Kumari for helpful comments and discussions that
+   have shaped this document.
+
+   The authors gratefully acknowledge the contribution of Ralph Holz,
+   who was a coauthor of RFC 7525, the previous version of the TLS
+   recommendations.
+
+   See RFC 7525 for additional acknowledgments specific to the previous
+   version of the TLS recommendations.
+
+Authors' Addresses
+
+   Yaron Sheffer
+   Intuit
+   Email: yaronf.ietf@gmail.com
+
+
+   Peter Saint-Andre
+   Independent
+   Email: stpeter@stpeter.im
+
+
+   Thomas Fossati
+   ARM Limited
+   Email: thomas.fossati@arm.com
+

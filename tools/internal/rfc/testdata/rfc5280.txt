@@ -1,0 +1,641 @@
+
+
+
+
+
+
+Network Working Group                                          D. Cooper
+Request for Comments: 5280                                          NIST
+Obsoletes: 3280, 4325, 4630                                 S. Santesson
+Category: Standards Track                                      Microsoft
+                                                              S. Farrell
+                                                  Trinity College Dublin
+                                                               S. Boeyen
+                                                                 Entrust
+                                                              R. Housley
+                                                          Vigil Security
+                                                                 W. Polk
+                                                                    NIST
+                                                                May 2008
+
+
+         Internet X.509 Public Key Infrastructure Certificate
+             and Certificate Revocation List (CRL) Profile
+
+Status of This Memo
+
+   This document specifies an Internet standards track protocol for the
+   Internet community, and requests discussion and suggestions for
+   improvements.  Please refer to the current edition of the "Internet
+   Official Protocol Standards" (STD 1) for the standardization state
+   and status of this protocol.  Distribution of this memo is unlimited.
+
+Abstract
+
+   This memo profiles the X.509 v3 certificate and X.509 v2 certificate
+   revocation list (CRL) for use in the Internet.  An overview of this
+   approach and model is provided as an introduction.  The X.509 v3
+   certificate format is described in detail, with additional
+   information regarding the format and semantics of Internet name
+   forms.  Standard certificate extensions are described and two
+   Internet-specific extensions are defined.  A set of required
+   certificate extensions is specified.  The X.509 v2 CRL format is
+   described in detail along with standard and Internet-specific
+   extensions.  An algorithm for X.509 certification path validation is
+   described.  An ASN.1 module and examples are provided in the
+   appendices.
+
+
+
+
+
+
+
+
+
+
+
+Cooper, et al.              Standards Track                     [Page 1]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+Table of Contents
+
+   1. Introduction ....................................................4
+   2. Requirements and Assumptions ....................................6
+      2.1. Communication and Topology .................................7
+      2.2. Acceptability Criteria .....................................7
+      2.3. User Expectations ..........................................7
+      2.4. Administrator Expectations .................................8
+   3. Overview of Approach ............................................8
+      3.1. X.509 Version 3 Certificate ................................9
+      3.2. Certification Paths and Trust .............................10
+      3.3. Revocation ................................................13
+      3.4. Operational Protocols .....................................14
+      3.5. Management Protocols ......................................14
+   4. Certificate and Certificate Extensions Profile .................16
+      4.1. Basic Certificate Fields ..................................16
+           4.1.1. Certificate Fields .................................17
+                  4.1.1.1. tbsCertificate ............................18
+                  4.1.1.2. signatureAlgorithm ........................18
+                  4.1.1.3. signatureValue ............................18
+           4.1.2. TBSCertificate .....................................18
+                  4.1.2.1. Version ...................................19
+                  4.1.2.2. Serial Number .............................19
+                  4.1.2.3. Signature .................................19
+                  4.1.2.4. Issuer ....................................20
+                  4.1.2.5. Validity ..................................22
+                           4.1.2.5.1. UTCTime ........................23
+                           4.1.2.5.2. GeneralizedTime ................23
+                  4.1.2.6. Subject ...................................23
+                  4.1.2.7. Subject Public Key Info ...................25
+                  4.1.2.8. Unique Identifiers ........................25
+                  4.1.2.9. Extensions ................................26
+      4.2. Certificate Extensions ....................................26
+           4.2.1. Standard Extensions ................................27
+                  4.2.1.1. Authority Key Identifier ..................27
+                  4.2.1.2. Subject Key Identifier ....................28
+                  4.2.1.3. Key Usage .................................29
+                  4.2.1.4. Certificate Policies ......................32
+                  4.2.1.5. Policy Mappings ...........................35
+                  4.2.1.6. Subject Alternative Name ..................35
+                  4.2.1.7. Issuer Alternative Name ...................38
+                  4.2.1.8. Subject Directory Attributes ..............39
+                  4.2.1.9. Basic Constraints .........................39
+                  4.2.1.10. Name Constraints .........................40
+                  4.2.1.11. Policy Constraints .......................43
+                  4.2.1.12. Extended Key Usage .......................44
+                  4.2.1.13. CRL Distribution Points ..................45
+                  4.2.1.14. Inhibit anyPolicy ........................48
+
+
+
+Cooper, et al.              Standards Track                     [Page 2]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+                  4.2.1.15. Freshest CRL (a.k.a. Delta CRL
+                            Distribution Point) ......................48
+           4.2.2. Private Internet Extensions ........................49
+                  4.2.2.1. Authority Information Access ..............49
+                  4.2.2.2. Subject Information Access ................51
+   5. CRL and CRL Extensions Profile .................................54
+      5.1. CRL Fields ................................................55
+           5.1.1. CertificateList Fields .............................56
+                  5.1.1.1. tbsCertList ...............................56
+                  5.1.1.2. signatureAlgorithm ........................57
+                  5.1.1.3. signatureValue ............................57
+           5.1.2. Certificate List "To Be Signed" ....................58
+                  5.1.2.1. Version ...................................58
+                  5.1.2.2. Signature .................................58
+                  5.1.2.3. Issuer Name ...............................58
+                  5.1.2.4. This Update ...............................58
+                  5.1.2.5. Next Update ...............................59
+                  5.1.2.6. Revoked Certificates ......................59
+                  5.1.2.7. Extensions ................................60
+      5.2. CRL Extensions ............................................60
+           5.2.1. Authority Key Identifier ...........................60
+           5.2.2. Issuer Alternative Name ............................60
+           5.2.3. CRL Number .........................................61
+           5.2.4. Delta CRL Indicator ................................62
+           5.2.5. Issuing Distribution Point .........................65
+           5.2.6. Freshest CRL (a.k.a. Delta CRL Distribution
+                  Point) .............................................67
+           5.2.7. Authority Information Access .......................67
+      5.3. CRL Entry Extensions ......................................69
+           5.3.1. Reason Code ........................................69
+           5.3.2. Invalidity Date ....................................70
+           5.3.3. Certificate Issuer .................................70
+   6. Certification Path Validation ..................................71
+      6.1. Basic Path Validation .....................................72
+           6.1.1. Inputs .............................................75
+           6.1.2. Initialization .....................................77
+           6.1.3. Basic Certificate Processing .......................80
+           6.1.4. Preparation for Certificate i+1 ....................84
+           6.1.5. Wrap-Up Procedure ..................................87
+           6.1.6. Outputs ............................................89
+      6.2. Using the Path Validation Algorithm .......................89
+      6.3. CRL Validation ............................................90
+           6.3.1. Revocation Inputs ..................................91
+           6.3.2. Initialization and Revocation State Variables ......91
+           6.3.3. CRL Processing .....................................92
+   7. Processing Rules for Internationalized Names ...................95
+      7.1. Internationalized Names in Distinguished Names ............96
+      7.2. Internationalized Domain Names in GeneralName .............97
+
+
+
+Cooper, et al.              Standards Track                     [Page 3]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+      7.3. Internationalized Domain Names in Distinguished Names .....98
+      7.4. Internationalized Resource Identifiers ....................98
+      7.5. Internationalized Electronic Mail Addresses ..............100
+   8. Security Considerations .......................................100
+   9. IANA Considerations ...........................................105
+   10. Acknowledgments ..............................................105
+   11. References ...................................................105
+      11.1. Normative References ....................................105
+      11.2. Informative References ..................................107
+   Appendix A.  Pseudo-ASN.1 Structures and OIDs ....................110
+      A.1. Explicitly Tagged Module, 1988 Syntax ....................110
+      A.2. Implicitly Tagged Module, 1988 Syntax ....................125
+   Appendix B. ASN.1 Notes ..........................................133
+   Appendix C. Examples .............................................136
+      C.1. RSA Self-Signed Certificate ..............................137
+      C.2. End Entity Certificate Using RSA .........................140
+      C.3. End Entity Certificate Using DSA .........................143
+      C.4. Certificate Revocation List ..............................147
+
+
+3.  Overview of Approach
+
+   Following is a simplified view of the architectural model assumed by
+   the Public-Key Infrastructure using X.509 (PKIX) specifications.
+
+   The components in this model are:
+
+   end entity: user of PKI certificates and/or end user system that is
+               the subject of a certificate;
+
+   CA:         certification authority;
+
+   RA:         registration authority, i.e., an optional system to which
+               a CA delegates certain management functions;
+
+   CRL issuer: a system that generates and signs CRLs; and
+
+   repository: a system or collection of distributed systems that stores
+               certificates and CRLs and serves as a means of
+               distributing these certificates and CRLs to end entities.
+
+   CAs are responsible for indicating the revocation status of the
+   certificates that they issue.  Revocation status information may be
+   provided using the Online Certificate Status Protocol (OCSP)
+   [RFC2560], certificate revocation lists (CRLs), or some other
+   mechanism.  In general, when revocation status information is
+   provided using CRLs, the CA is also the CRL issuer.  However, a CA
+   may delegate the responsibility for issuing CRLs to a different
+   entity.
+
+   Note that an Attribute Authority (AA) might also choose to delegate
+   the publication of CRLs to a CRL issuer.
+
+
+
+Cooper, et al.              Standards Track                     [Page 8]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+   +---+
+   | C |                       +------------+
+   | e | <-------------------->| End entity |
+   | r |       Operational     +------------+
+   | t |       transactions          ^
+   | i |      and management         |  Management
+   | f |       transactions          |  transactions        PKI
+   | i |                             |                     users
+   | c |                             v
+   | a | =======================  +--+------------+  ==============
+   | t |                          ^               ^
+   | e |                          |               |         PKI
+   |   |                          v               |      management
+   | & |                       +------+           |       entities
+   |   | <---------------------|  RA  |<----+     |
+   | C |  Publish certificate  +------+     |     |
+   | R |                                    |     |
+   | L |                                    |     |
+   |   |                                    v     v
+   | R |                                +------------+
+   | e | <------------------------------|     CA     |
+   | p |   Publish certificate          +------------+
+   | o |   Publish CRL                     ^      ^
+   | s |                                   |      |  Management
+   | i |                +------------+     |      |  transactions
+   | t | <--------------| CRL Issuer |<----+      |
+   | o |   Publish CRL  +------------+            v
+   | r |                                      +------+
+   | y |                                      |  CA  |
+   +---+                                      +------+
+
+                      Figure 1. PKI Entities
+
+3.1.  X.509 Version 3 Certificate
+
+   Users of a public key require confidence that the associated private
+   key is owned by the correct remote subject (person or system) with
+   which an encryption or digital signature mechanism will be used.
+   This confidence is obtained through the use of public key
+   certificates, which are data structures that bind public key values
+   to subjects.  The binding is asserted by having a trusted CA
+   digitally sign each certificate.  The CA may base this assertion upon
+   technical means (a.k.a., proof of possession through a challenge-
+   response protocol), presentation of the private key, or on an
+   assertion by the subject.  A certificate has a limited valid
+   lifetime, which is indicated in its signed contents.  Because a
+   certificate's signature and timeliness can be independently checked
+   by a certificate-using client, certificates can be distributed via
+
+
+
+Cooper, et al.              Standards Track                     [Page 9]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+   untrusted communications and server systems, and can be cached in
+   unsecured storage in certificate-using systems.
+
+   ITU-T X.509 (formerly CCITT X.509) or ISO/IEC 9594-8, which was first
+   published in 1988 as part of the X.500 directory recommendations,
+   defines a standard certificate format [X.509].  The certificate
+   format in the 1988 standard is called the version 1 (v1) format.
+   When X.500 was revised in 1993, two more fields were added, resulting
+   in the version 2 (v2) format.
+
+   The Internet Privacy Enhanced Mail (PEM) RFCs, published in 1993,
+   include specifications for a public key infrastructure based on X.509
+   v1 certificates [RFC1422].  The experience gained in attempts to
+   deploy RFC 1422 made it clear that the v1 and v2 certificate formats
+   were deficient in several respects.  Most importantly, more fields
+   were needed to carry information that PEM design and implementation
+   experience had proven necessary.  In response to these new
+   requirements, the ISO/IEC, ITU-T, and ANSI X9 developed the X.509
+   version 3 (v3) certificate format.  The v3 format extends the v2
+   format by adding provision for additional extension fields.
+   Particular extension field types may be specified in standards or may
+   be defined and registered by any organization or community.  In June
+   1996, standardization of the basic v3 format was completed [X.509].
+
+   ISO/IEC, ITU-T, and ANSI X9 have also developed standard extensions
+   for use in the v3 extensions field [X.509][X9.55].  These extensions
+   can convey such data as additional subject identification
+   information, key attribute information, policy information, and
+   certification path constraints.
+
+   However, the ISO/IEC, ITU-T, and ANSI X9 standard extensions are very
+   broad in their applicability.  In order to develop interoperable
+   implementations of X.509 v3 systems for Internet use, it is necessary
+   to specify a profile for use of the X.509 v3 extensions tailored for
+   the Internet.  It is one goal of this document to specify a profile
+   for Internet WWW, electronic mail, and IPsec applications.
+   Environments with additional requirements may build on this profile
+   or may replace it.
+
+
+4.1.  Basic Certificate Fields
+
+   The X.509 v3 certificate basic syntax is as follows.  For signature
+   calculation, the data that is to be signed is encoded using the ASN.1
+   distinguished encoding rules (DER) [X.690].  ASN.1 DER encoding is a
+   tag, length, value encoding system for each element.
+
+   Certificate  ::=  SEQUENCE  {
+        tbsCertificate       TBSCertificate,
+        signatureAlgorithm   AlgorithmIdentifier,
+        signatureValue       BIT STRING  }
+
+   TBSCertificate  ::=  SEQUENCE  {
+        version         [0]  EXPLICIT Version DEFAULT v1,
+        serialNumber         CertificateSerialNumber,
+        signature            AlgorithmIdentifier,
+        issuer               Name,
+        validity             Validity,
+        subject              Name,
+        subjectPublicKeyInfo SubjectPublicKeyInfo,
+        issuerUniqueID  [1]  IMPLICIT UniqueIdentifier OPTIONAL,
+                             -- If present, version MUST be v2 or v3
+
+
+
+
+Cooper, et al.              Standards Track                    [Page 16]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+        subjectUniqueID [2]  IMPLICIT UniqueIdentifier OPTIONAL,
+                             -- If present, version MUST be v2 or v3
+        extensions      [3]  EXPLICIT Extensions OPTIONAL
+                             -- If present, version MUST be v3
+        }
+
+   Version  ::=  INTEGER  {  v1(0), v2(1), v3(2)  }
+
+   CertificateSerialNumber  ::=  INTEGER
+
+   Validity ::= SEQUENCE {
+        notBefore      Time,
+        notAfter       Time }
+
+   Time ::= CHOICE {
+        utcTime        UTCTime,
+        generalTime    GeneralizedTime }
+
+   UniqueIdentifier  ::=  BIT STRING
+
+   SubjectPublicKeyInfo  ::=  SEQUENCE  {
+        algorithm            AlgorithmIdentifier,
+        subjectPublicKey     BIT STRING  }
+
+   Extensions  ::=  SEQUENCE SIZE (1..MAX) OF Extension
+
+   Extension  ::=  SEQUENCE  {
+        extnID      OBJECT IDENTIFIER,
+        critical    BOOLEAN DEFAULT FALSE,
+        extnValue   OCTET STRING
+                    -- contains the DER encoding of an ASN.1 value
+                    -- corresponding to the extension type identified
+                    -- by extnID
+        }
+
+   The following items describe the X.509 v3 certificate for use in the
+   Internet.
+
+4.1.1.  Certificate Fields
+
+   The Certificate is a SEQUENCE of three required fields.  The fields
+   are described in detail in the following subsections.
+
+
+
+
+
+
+
+
+
+Cooper, et al.              Standards Track                    [Page 17]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+4.1.1.1.  tbsCertificate
+
+   The field contains the names of the subject and issuer, a public key
+   associated with the subject, a validity period, and other associated
+   information.  The fields are described in detail in Section 4.1.2;
+   the tbsCertificate usually includes extensions, which are described
+   in Section 4.2.
+
+4.1.1.2.  signatureAlgorithm
+
+   The signatureAlgorithm field contains the identifier for the
+   cryptographic algorithm used by the CA to sign this certificate.
+   [RFC3279], [RFC4055], and [RFC4491] list supported signature
+   algorithms, but other signature algorithms MAY also be supported.
+
+   An algorithm identifier is defined by the following ASN.1 structure:
+
+   AlgorithmIdentifier  ::=  SEQUENCE  {
+        algorithm               OBJECT IDENTIFIER,
+        parameters              ANY DEFINED BY algorithm OPTIONAL  }
+
+   The algorithm identifier is used to identify a cryptographic
+   algorithm.  The OBJECT IDENTIFIER component identifies the algorithm
+   (such as DSA with SHA-1).  The contents of the optional parameters
+   field will vary according to the algorithm identified.
+
+   This field MUST contain the same algorithm identifier as the
+   signature field in the sequence tbsCertificate (Section 4.1.2.3).
+
+4.1.1.3.  signatureValue
+
+   The signatureValue field contains a digital signature computed upon
+   the ASN.1 DER encoded tbsCertificate.  The ASN.1 DER encoded
+   tbsCertificate is used as the input to the signature function.  This
+   signature value is encoded as a BIT STRING and included in the
+   signature field.  The details of this process are specified for each
+   of the algorithms listed in [RFC3279], [RFC4055], and [RFC4491].
+
+   By generating this signature, a CA certifies the validity of the
+   information in the tbsCertificate field.  In particular, the CA
+   certifies the binding between the public key material and the subject
+   of the certificate.
+
+4.2.1.3.  Key Usage
+
+   The key usage extension defines the purpose (e.g., encipherment,
+   signature, certificate signing) of the key contained in the
+   certificate.  The usage restriction might be employed when a key that
+   could be used for more than one operation is to be restricted.  For
+   example, when an RSA key should be used only to verify signatures on
+   objects other than public key certificates and CRLs, the
+   digitalSignature and/or nonRepudiation bits would be asserted.
+   Likewise, when an RSA key should be used only for key management, the
+   keyEncipherment bit would be asserted.
+
+
+
+
+
+
+
+Cooper, et al.              Standards Track                    [Page 29]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+   Conforming CAs MUST include this extension in certificates that
+   contain public keys that are used to validate digital signatures on
+   other public key certificates or CRLs.  When present, conforming CAs
+   SHOULD mark this extension as critical.
+
+      id-ce-keyUsage OBJECT IDENTIFIER ::=  { id-ce 15 }
+
+      KeyUsage ::= BIT STRING {
+           digitalSignature        (0),
+           nonRepudiation          (1), -- recent editions of X.509 have
+                                -- renamed this bit to contentCommitment
+           keyEncipherment         (2),
+           dataEncipherment        (3),
+           keyAgreement            (4),
+           keyCertSign             (5),
+           cRLSign                 (6),
+           encipherOnly            (7),
+           decipherOnly            (8) }
+
+   Bits in the KeyUsage type are used as follows:
+
+      The digitalSignature bit is asserted when the subject public key
+      is used for verifying digital signatures, other than signatures on
+      certificates (bit 5) and CRLs (bit 6), such as those used in an
+      entity authentication service, a data origin authentication
+      service, and/or an integrity service.
+
+      The nonRepudiation bit is asserted when the subject public key is
+      used to verify digital signatures, other than signatures on
+      certificates (bit 5) and CRLs (bit 6), used to provide a non-
+
+11.  References
+
+11.1.  Normative References
+
+   [RFC791]   Postel, J., "Internet Protocol", STD 5, RFC 791, September
+              1981.
+
+   [RFC1034]  Mockapetris, P., "Domain Names - Concepts and Facilities",
+              STD 13, RFC 1034, November 1987.
+
+   [RFC1123]  Braden, R., Ed., "Requirements for Internet Hosts --
+              Application and Support", STD 3, RFC 1123, October 1989.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119, March 1997.
+
+
+Authors' Addresses
+
+   David Cooper
+   National Institute of Standards and Technology
+   100 Bureau Drive, Mail Stop 8930
+   Gaithersburg, MD 20899-8930
+   USA
+   EMail: david.cooper@nist.gov
+
+   Stefan Santesson
+   Microsoft
+   One Microsoft Way
+   Redmond, WA 98052
+   USA
+   EMail: stefans@microsoft.com
+
+   Stephen Farrell
+   Distributed Systems Group
+   Computer Science Department
+   Trinity College Dublin
+   Ireland
+   EMail: stephen.farrell@cs.tcd.ie
+
+   Sharon Boeyen
+   Entrust
+   1000 Innovation Drive
+   Ottawa, Ontario
+   Canada K2K 3E7
+   EMail: sharon.boeyen@entrust.com
+
+   Russell Housley
+   Vigil Security, LLC
+   918 Spring Knoll Drive
+   Herndon, VA 20170
+   USA
+   EMail: housley@vigilsec.com
+
+   Tim Polk
+   National Institute of Standards and Technology
+   100 Bureau Drive, Mail Stop 8930
+   Gaithersburg, MD 20899-8930
+   USA
+   EMail: wpolk@nist.gov
+
+
+
+
+
+
+
+
+Cooper, et al.              Standards Track                   [Page 150]
+
+RFC 5280            PKIX Certificate and CRL Profile            May 2008
+
+
+Full Copyright Statement
+
+   Copyright (C) The IETF Trust (2008).
+
+   This document is subject to the rights, licenses and restrictions
+   contained in BCP 78, and except as set forth therein, the authors
+   retain all their rights.
+
+   This document and the information contained herein are provided on an
+   "AS IS" basis and THE CONTRIBUTOR, THE ORGANIZATION HE/SHE REPRESENTS
+   OR IS SPONSORED BY (IF ANY), THE INTERNET SOCIETY, THE IETF TRUST AND
+   THE INTERNET ENGINEERING TASK FORCE DISCLAIM ALL WARRANTIES, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF
+   THE INFORMATION HEREIN WILL NOT INFRINGE ANY RIGHTS OR ANY IMPLIED
+   WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+Intellectual Property
+
+   The IETF takes no position regarding the validity or scope of any
+   Intellectual Property Rights or other rights that might be claimed to
+   pertain to the implementation or use of the technology described in
+   this document or the extent to which any license under such rights
+   might or might not be available; nor does it represent that it has
+   made any independent effort to identify any such rights.  Information
+   on the procedures with respect to rights in RFC documents can be
+   found in BCP 78 and BCP 79.
+
+   Copies of IPR disclosures made to the IETF Secretariat and any
+   assurances of licenses to be made available, or the result of an
+   attempt made to obtain a general license or permission for the use of
+   such proprietary rights by implementers or users of this
+   specification can be obtained from the IETF on-line IPR repository at
+   http://www.ietf.org/ipr.
+
+   The IETF invites any interested party to bring to its attention any
+   copyrights, patents or patent applications, or other proprietary
+   rights that may cover technology that may be required to implement
+   this standard.  Please address the information to the IETF at
+   ietf-ipr@ietf.org.
+
+
+
+
+
+
+
+
+
+
+
+
+Cooper, et al.              Standards Track                   [Page 151]
+
+

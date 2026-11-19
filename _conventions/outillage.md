@@ -1,6 +1,6 @@
 # Outillage Go (`tools/`)
 
-À lire pour lancer ou modifier les commandes `cyber` (lint, index, serveur MCP).
+À lire pour lancer ou modifier les commandes `cyber` (lint, index, conversion des RFC, serveur MCP).
 
 ```mermaid
 flowchart LR
@@ -9,6 +9,9 @@ flowchart LR
     I --> CAT[catalogue.md<br/>lecture humaine]
     I --> J[index.json]
     ENT --> M[cyber mcp]
+    SRC[rfcN.txt<br/>+ rfc-index.txt] --> R[cyber rfc]
+    ENT --> R
+    R --> TX
     TX[_textes/] --> M
     M --> IA[IA : rechercher, lire_entree,<br/>lire_texte]
 ```
@@ -20,6 +23,7 @@ Un seul binaire `cyber` :
 |---|---|
 | `cyber lint` | valide le frontmatter (champs obligatoires, valeurs autorisées, dossier cohérent avec le type) et celui des textes de `_textes/` |
 | `cyber index` | génère `index.json` à la racine (ignoré par git, pour une IA ou un script) et `catalogue.md` (versionné, lecture humaine) |
+| `cyber rfc` | convertit les RFC (`rfcN.txt`) des entrées `10-referentiels/rfc-N.md` (organisme IETF) en textes `_textes/rfc-N.md`, avec l'annexe d'exigences BCP 14 ; règles : [textes-integraux.md](textes-integraux.md#rfc) |
 | `cyber mcp` | serveur MCP en lecture seule (outils `rechercher`, `lire_entree`, `lire_texte`), déclaré dans `.mcp.json` |
 
 Dépendances externes : `gopkg.in/yaml.v3`, `github.com/modelcontextprotocol/go-sdk`.
@@ -33,10 +37,12 @@ Toutes les commandes se lancent depuis `tools/`. La racine du dépôt est trouv�
 cd tools
 go run ./cmd/cyber lint                       # valide toutes les entrées ; code de sortie 1 en cas d'erreur
 go run ./cmd/cyber index                      # écrit index.json et catalogue.md (--stdout)
+go run ./cmd/cyber rfc --source <dossier>     # convertit les entrées RFC sans texte (--force, --sortie, numéros)
 go run ./cmd/cyber mcp                        # serveur MCP sur stdin/stdout (lancé par le client IA)
 go vet ./... && go test ./...                 # vérifications et tests (sans réseau)
 ```
 
+- `cyber rfc --source <dossier> [--force] [--sortie <dossier>] [N…]` lit `<dossier>/rfcN.txt`. Sans numéro, il traite toutes les entrées RFC qui n'ont pas encore de texte ; avec des numéros, seulement celles-ci. Si `<dossier>/rfc-index.txt` existe, il refuse une RFC « Obsoleted by » ou Historic et en tire la catégorie et la date de `version_document`. `--force` reconvertit les textes existants et lève ce refus. `--sortie` écrit dans un autre dossier pour un aperçu (numéros obligatoires, entrée non exigée). Le code est dans `tools/internal/rfc`, testé sur des extraits de `testdata/`.
 - `cyber lint` écrit une ligne par problème (`chemin: erreur: …` ou `chemin: avertissement: …`), puis le résumé `N entrées, E erreurs, A avertissements`. Un champ inconnu n'est qu'un avertissement.
 - Les valeurs autorisées sont codées dans `tools/internal/schema`. Un test échoue si elles divergent des tableaux *Types*, *Domaines* et *Champs* de [frontmatter.md](frontmatter.md) : après un ajout là-bas, il faut mettre à jour le code.
 
@@ -49,3 +55,4 @@ go vet ./... && go test ./...                 # vérifications et tests (sans r�
 - **Phase 5** : abandon d'Obsidian au profit du Markdown standard ; `catalogue.md` généré par `cyber index` ; diagrammes Mermaid. ✅
 - **Phase 6** : conventions découpées par tâche dans `_conventions/`, `architecture.md` réduit à un index. ✅
 - **Phase 7** : retrait de la veille automatique (`cyber veille`, digests, outil MCP `dernier_digest`) ; `60-veille/sources.md` reste une liste de flux à consulter soi-même. ✅
+- **Phase 8** : corpus de 231 RFC en vigueur (une entrée et un texte par RFC) ; commande `cyber rfc`, champ `texte_source` des textes, annexe « Exigences BCP 14 » ; serveur MCP 0.4.0. ✅
