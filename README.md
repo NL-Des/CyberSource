@@ -19,10 +19,8 @@ flowchart LR
     E[Entrées .md<br/>frontmatter typé] --> C[cyber index]
     E --> M[serveur MCP cybersource]
     C --> CAT[catalogue.md]
-    C --> J[index.json]
     CAT --> H((Consultation<br/>humaine))
     M --> IA((IA : code<br/>et conseil))
-    J --> IA
 ```
 
 Deux usages, une seule source : les mêmes fichiers servent de bibliothèque de références et de ressources fiables pour l'IA.
@@ -49,6 +47,11 @@ Les conventions (frontmatter, tags, nommage, textes intégraux, outillage) sont 
 
 ## Utiliser le serveur MCP avec Claude Code
 Le serveur MCP `cybersource` (commande `cyber mcp`) permet à Claude Code d'interroger la base pendant que vous travaillez. Il expose trois outils en lecture seule : `rechercher`, `lire_entree` et `lire_texte`. Claude Code lance le serveur lui-même et dialogue avec lui en JSON-RPC sur l'entrée et la sortie standard. Le serveur relit les fichiers à chaque appel : une entrée ajoutée ou modifiée est visible tout de suite, sans redémarrage.
+
+Les réponses restent courtes pour ne pas saturer le contexte de l'IA :
+- `rechercher` classe les résultats par pertinence (score BM25 : un mot rare pèse plus qu'un mot courant, un mot du titre plus qu'un mot du corps, sources officielles favorisées) et les pagine (`limite`, 20 par défaut ; `decalage`). Si `tronque` est vrai, `suite` donne le décalage de la page suivante. Avec `dans_textes`, chaque texte intégral renvoie ses 3 sections les plus pertinentes, 10 textes par page.
+- `lire_texte` condense un sommaire de plus de 150 sections aux niveaux de titre les plus hauts, avec le nombre de `sous_sections` de chacun ; `section` + `sommaire: true` donne le sommaire d'une section. Un sommaire ou un contenu trop long (plus de 30 000 caractères) est paginé de la même façon.
+- La recherche ignore la casse et les accents (« coeur » trouve « cœur ») et sépare les identifiants collés (« rfc9325 » trouve « RFC 9325 »).
 
 ```mermaid
 sequenceDiagram

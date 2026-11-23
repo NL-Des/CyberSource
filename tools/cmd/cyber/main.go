@@ -24,7 +24,7 @@ const usage = `Utilisation : cyber <commande> [options]
 
 Commandes :
   lint     valide le frontmatter de toutes les entrées
-  index    génère index.json (pour une IA ou un script) et catalogue.md (lecture humaine)
+  index    génère catalogue.md (lecture humaine)
   mcp      sert la base à une IA via le protocole MCP (stdio, lecture seule)
   rfc      convertit les RFC (rfcN.txt) des entrées IETF en textes intégraux
 
@@ -41,7 +41,7 @@ func main() {
 	case "lint":
 		code = runLint(os.Args[2:], os.Stdout, os.Stderr)
 	case "index":
-		code = runIndex(os.Args[2:], os.Stdout, os.Stderr)
+		code = runIndex(os.Args[2:], os.Stderr)
 	case "mcp":
 		code = runMCP(os.Args[2:], os.Stderr)
 	case "rfc":
@@ -101,11 +101,10 @@ func runLint(args []string, stdout, stderr io.Writer) int {
 
 const rootHelp = "racine du dépôt (par défaut : dossier parent qui contient architecture.md)"
 
-func runIndex(args []string, stdout, stderr io.Writer) int {
+func runIndex(args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("index", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	root := fs.String("root", "", rootHelp)
-	toStdout := fs.Bool("stdout", false, "écrire l'index sur la sortie standard au lieu de index.json")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -114,20 +113,6 @@ func runIndex(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1
 	}
-	data, n, err := index.Build(dir, time.Now())
-	if err != nil {
-		fmt.Fprintln(stderr, "erreur :", err)
-		return 1
-	}
-	if *toStdout {
-		stdout.Write(data)
-		return 0
-	}
-	if err := os.WriteFile(filepath.Join(dir, index.File), data, 0o644); err != nil {
-		fmt.Fprintln(stderr, "erreur :", err)
-		return 1
-	}
-	fmt.Fprintf(stderr, "%s écrit : %d entrées\n", index.File, n)
 	all, err := index.Load(dir)
 	if err != nil {
 		fmt.Fprintln(stderr, "erreur :", err)
@@ -137,7 +122,7 @@ func runIndex(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1
 	}
-	fmt.Fprintf(stderr, "%s écrit\n", index.CatalogueFile)
+	fmt.Fprintf(stderr, "%s écrit : %d entrées\n", index.CatalogueFile, len(all))
 	return 0
 }
 

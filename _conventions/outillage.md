@@ -7,7 +7,6 @@ flowchart LR
     ENT[entrées .md<br/>dossiers numérotés] --> L[cyber lint]
     ENT --> I[cyber index]
     I --> CAT[catalogue.md<br/>lecture humaine]
-    I --> J[index.json]
     ENT --> M[cyber mcp]
     SRC[rfcN.txt<br/>+ rfc-index.txt] --> R[cyber rfc]
     ENT --> R
@@ -22,7 +21,7 @@ Un seul binaire `cyber` :
 | Commande | Rôle |
 |---|---|
 | `cyber lint` | valide le frontmatter (champs obligatoires, valeurs autorisées, dossier cohérent avec le type) et celui des textes de `_textes/` |
-| `cyber index` | génère `index.json` à la racine (ignoré par git, pour une IA ou un script) et `catalogue.md` (versionné, lecture humaine) |
+| `cyber index` | génère `catalogue.md` (versionné, lecture humaine) ; une IA passe par le serveur MCP |
 | `cyber rfc` | convertit les RFC (`rfcN.txt`) des entrées `10-referentiels/rfc-N.md` (organisme IETF) en textes `_textes/rfc-N.md`, avec l'annexe d'exigences BCP 14 ; règles : [textes-integraux.md](textes-integraux.md#rfc) |
 | `cyber mcp` | serveur MCP en lecture seule (outils `rechercher`, `lire_entree`, `lire_texte`), déclaré dans `.mcp.json` |
 
@@ -36,7 +35,7 @@ Toutes les commandes se lancent depuis `tools/`. La racine du dépôt est trouv�
 ```bash
 cd tools
 go run ./cmd/cyber lint                       # valide toutes les entrées ; code de sortie 1 en cas d'erreur
-go run ./cmd/cyber index                      # écrit index.json et catalogue.md (--stdout)
+go run ./cmd/cyber index                      # écrit catalogue.md
 go run ./cmd/cyber rfc --source <dossier>     # convertit les entrées RFC sans texte (--force, --sortie, numéros)
 go run ./cmd/cyber mcp                        # serveur MCP sur stdin/stdout (lancé par le client IA)
 go vet ./... && go test ./...                 # vérifications et tests (sans réseau)
@@ -56,3 +55,4 @@ go vet ./... && go test ./...                 # vérifications et tests (sans r�
 - **Phase 6** : conventions découpées par tâche dans `_conventions/`, `architecture.md` réduit à un index. ✅
 - **Phase 7** : retrait de la veille automatique (`cyber veille`, digests, outil MCP `dernier_digest`) ; `60-veille/sources.md` reste une liste de flux à consulter soi-même. ✅
 - **Phase 8** : corpus de 231 RFC en vigueur (une entrée et un texte par RFC) ; commande `cyber rfc`, champ `texte_source` des textes, annexe « Exigences BCP 14 » ; serveur MCP 0.4.0. ✅
+- **Phase 9** : vérification du serveur MCP ; réponses classées (BM25) et paginées, sommaires condensés, normalisation de « œ » et « æ » et des identifiants collés, annotations d'outils complètes ; suppression d'`index.json` ; serveur MCP 0.5.0. ✅

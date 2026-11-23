@@ -46,7 +46,7 @@ flowchart LR
 ## Consultation
 - Tout est en **Markdown standard**, sans syntaxe propre à un éditeur (`[[...]]`, requêtes, vues) : les liens sont des liens Markdown relatifs. Lecture dans VS Code (prévisualisation), sur GitHub ou dans tout lecteur Markdown.
 - **Lecture humaine** : [catalogue.md](../catalogue.md), généré par `cyber index`, liste les entrées par type (tableaux) puis par domaine. Il est versionné et ne se modifie pas à la main.
-- **Lecture par une IA** : serveur MCP `cybersource` (ou `index.json`).
+- **Lecture par une IA** : serveur MCP `cybersource`.
 - Les diagrammes sont en Mermaid, dans les documents de structure (README, `_conventions/`) seulement, pas dans les entrées.
 - `cyber lint` ne lit que les dossiers numérotés : les fichiers de la racine et des dossiers `_…` ne sont pas des entrées et n'ont pas de frontmatter (sauf `_textes/`, voir [textes-integraux.md](textes-integraux.md)).
 

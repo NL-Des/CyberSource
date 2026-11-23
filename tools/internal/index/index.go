@@ -1,13 +1,11 @@
-// Package index rassemble les entrées du dépôt dans un fichier JSON unique,
-// destiné à une IA ou à un script.
+// Package index lit les entrées du dépôt (pour le serveur MCP) et produit
+// catalogue.md (lecture humaine).
 package index
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -15,9 +13,6 @@ import (
 	"cybersource/tools/internal/repo"
 	"cybersource/tools/internal/textes"
 )
-
-// File est le nom du fichier produit, à la racine du dépôt.
-const File = "index.json"
 
 // Entry est une entrée du dépôt.
 type Entry struct {
@@ -34,12 +29,6 @@ type Entry struct {
 	Texte     string   `json:"texte"`
 	// TexteIntegral est le chemin du texte intégral (`_textes/`), s'il existe.
 	TexteIntegral string `json:"texte_integral,omitempty"`
-}
-
-// Index est le contenu de index.json.
-type Index struct {
-	GenereLe string  `json:"genere_le"`
-	Entrees  []Entry `json:"entrees"`
 }
 
 // Load lit toutes les entrées valides du dépôt, triées par chemin. Les
@@ -94,17 +83,4 @@ func Parse(p, content string) (Entry, bool) {
 		}
 	}
 	return e, true
-}
-
-// Build produit le JSON de l'index.
-func Build(root string, now time.Time) ([]byte, int, error) {
-	entries, err := Load(root)
-	if err != nil {
-		return nil, 0, err
-	}
-	data, err := json.MarshalIndent(Index{GenereLe: now.Format(time.RFC3339), Entrees: entries}, "", "  ")
-	if err != nil {
-		return nil, 0, err
-	}
-	return append(data, '\n'), len(entries), nil
 }

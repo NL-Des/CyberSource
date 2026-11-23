@@ -8,5 +8,3 @@ tools/bin/
 # Divers
 .DS_Store
 
-# Index généré par cyber index
-index.json

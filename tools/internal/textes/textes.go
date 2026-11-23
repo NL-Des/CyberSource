@@ -10,10 +10,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"cybersource/tools/internal/frontmatter"
 )
@@ -40,8 +42,11 @@ type Section struct {
 	Niveau int    `json:"niveau"` // nombre de # ; 0 pour le texte avant le premier titre
 	Titre  string `json:"titre"`
 	Taille int    `json:"taille"` // caractères de la section, sous-sections comprises
-	propre string // texte propre à la section (jusqu'au titre suivant)
-	entier string // texte avec ses sous-sections (jusqu'au titre de même niveau)
+	// SousSections n'est rempli que dans un sommaire condensé : nombre de
+	// sous-sections masquées ou non, à demander avec Sommaire(numéro).
+	SousSections int    `json:"sous_sections,omitempty"`
+	propre       string // texte propre à la section (jusqu'au titre suivant)
+	entier       string // texte avec ses sous-sections (jusqu'au titre de même niveau)
 }
 
 // Texte est un texte intégral découpé en sections.
@@ -215,6 +220,108 @@ func split(body string) []Section {
 	return out
 }
 
+// SeuilSommaire est le nombre de sections au-delà duquel un sommaire est
+// condensé, puis paginé.
+const SeuilSommaire = 150
+
+// MaxContenu est la taille maximale (en caractères) du contenu renvoyé en
+// une fois ; au-delà, le contenu est paginé.
+const MaxContenu = 30000
+
+// Sommaire est une page de sommaire.
+type Sommaire struct {
+	Sections []Section
+	Total    int  // sections couvertes (texte entier ou descendants d'une section)
+	Condense bool // seuls les niveaux de titre les plus hauts sont listés
+	Tronque  bool // d'autres sections suivent, à partir de Suivant
+	Suivant  int
+}
+
+// fin renvoie l'indice qui suit le dernier descendant de la section i.
+func (t Texte) fin(i int) int {
+	n := t.Sections[i].Niveau
+	j := i + 1
+	if n == 0 {
+		return j
+	}
+	for j < len(t.Sections) && t.Sections[j].Niveau > n {
+		j++
+	}
+	return j
+}
+
+// Sommaire renvoie le sommaire du texte (parent < 0) ou des descendants de
+// la section d'indice parent, à partir de decalage. Au-delà de SeuilSommaire
+// sections, seuls les deux niveaux de titre les plus hauts sont gardés (un
+// seul si cela ne suffit pas), chacun avec son nombre de sous-sections. Si la
+// liste dépasse encore le seuil (glossaire plat), elle est paginée.
+func (t Texte) Sommaire(parent, decalage int) Sommaire {
+	from, to := 0, len(t.Sections)
+	if parent >= 0 {
+		from, to = parent+1, t.fin(parent)
+	}
+	res := Sommaire{Total: to - from}
+	var items []Section
+	if to-from <= SeuilSommaire {
+		items = append(items, t.Sections[from:to]...)
+	} else {
+		var niveaux []int
+		for _, s := range t.Sections[from:to] {
+			if s.Niveau > 0 && !slices.Contains(niveaux, s.Niveau) {
+				niveaux = append(niveaux, s.Niveau)
+			}
+		}
+		slices.Sort(niveaux)
+		for n := min(2, len(niveaux)); n >= 1; n-- {
+			items = items[:0]
+			for i := from; i < to; i++ {
+				s := t.Sections[i]
+				if s.Niveau == 0 || s.Niveau <= niveaux[n-1] {
+					s.SousSections = t.fin(i) - i - 1
+					items = append(items, s)
+				}
+			}
+			if len(items) <= SeuilSommaire {
+				break
+			}
+		}
+		res.Condense = len(items) < to-from
+	}
+	if decalage >= len(items) {
+		items = nil
+	} else if decalage > 0 {
+		items = items[decalage:]
+	}
+	if len(items) > SeuilSommaire {
+		items = items[:SeuilSommaire]
+		res.Tronque, res.Suivant = true, decalage+SeuilSommaire
+	}
+	res.Sections = items
+	return res
+}
+
+// Page renvoie au plus MaxContenu caractères de contenu à partir de decalage,
+// coupés de préférence à une fin de ligne, et le décalage de la page suivante
+// (0 s'il n'y en a pas).
+func Page(contenu string, decalage int) (string, int) {
+	rs := []rune(contenu)
+	if decalage >= len(rs) {
+		return "", 0
+	}
+	decalage = max(0, decalage)
+	end := decalage + MaxContenu
+	if end >= len(rs) {
+		return string(rs[decalage:]), 0
+	}
+	for j := end - 1; j > decalage+MaxContenu/2; j-- {
+		if rs[j] == '\n' {
+			end = j + 1
+			break
+		}
+	}
+	return strings.TrimRight(string(rs[decalage:end]), "\n"), end
+}
+
 // maxCandidats borne la liste des sections proposées quand un titre est ambigu.
 const maxCandidats = 30
 
@@ -299,49 +406,153 @@ func (t Texte) parent(i int) string {
 
 // Match est une section qui contient tous les mots cherchés.
 type Match struct {
-	Numero  int    `json:"numero"`
-	Titre   string `json:"titre"`
-	Extrait string `json:"extrait"`
+	Numero  int     `json:"numero"`
+	Titre   string  `json:"titre"`
+	Extrait string  `json:"extrait"`
+	Score   float64 `json:"-"`
 }
 
 // MaxMatches est le nombre maximal de sections renvoyées par texte.
-const MaxMatches = 5
+const MaxMatches = 3
 
 const extraitRunes = 240
 
-// Find renvoie les sections (texte propre, sans les sous-sections, titre
-// compris) qui contiennent tous les mots, avec un extrait autour du premier.
-// Les mots doivent déjà être passés par Fold.
-func (t Texte) Find(words []string) []Match {
-	if len(words) == 0 {
+// Resultat regroupe les sections d'un texte qui contiennent tous les mots,
+// les mieux classées d'abord.
+type Resultat struct {
+	Chemin   string
+	Entree   string
+	Score    float64 // meilleur score de section, bonus compris
+	Total    int     // sections correspondantes, avant la limite MaxMatches
+	Sections []Match
+}
+
+// Chercher renvoie, pour chaque texte qui en contient, les sections (texte
+// propre, sans les sous-sections, titre compris) qui contiennent tous les
+// mots, classées par BM25 sur l'ensemble des sections de txs. bonus (nil
+// accepté) multiplie le score d'un texte. Les mots doivent déjà être passés
+// par Mots ou Fold. Les textes sont triés par score décroissant, puis par chemin.
+func Chercher(txs []Texte, mots []string, bonus func(Texte) float64) []Resultat {
+	if len(mots) == 0 {
 		return nil
 	}
-	var out []Match
-	for _, s := range t.Sections {
-		hay := []rune(s.Titre + "\n" + s.propre)
-		folded := string(foldRunes(hay))
-		ok := true
-		for _, w := range words {
-			if !strings.Contains(folded, w) {
-				ok = false
-				break
-			}
+	type ref struct{ t, s int }
+	var refs []ref
+	var docs []Doc
+	for ti, t := range txs {
+		for si, s := range t.Sections {
+			refs = append(refs, ref{ti, si})
+			docs = append(docs, Doc{Titre: Fold(s.Titre), Corps: Fold(s.propre)})
 		}
-		if !ok {
+	}
+	c := NewCorpus(mots, docs)
+	parTexte := map[int]*Resultat{}
+	var ordre []int
+	for i, d := range docs {
+		if !c.Correspond(d) {
 			continue
 		}
-		out = append(out, Match{Numero: s.Numero, Titre: s.Titre, Extrait: extract(hay, folded, words[0])})
-		if len(out) == MaxMatches {
-			break
+		t := txs[refs[i].t]
+		r, ok := parTexte[refs[i].t]
+		if !ok {
+			r = &Resultat{Chemin: t.Chemin, Entree: t.Entree}
+			parTexte[refs[i].t] = r
+			ordre = append(ordre, refs[i].t)
 		}
+		s := t.Sections[refs[i].s]
+		score := c.Score(d)
+		if bibliographie(d.Titre) {
+			score *= poidsBibliographie
+		}
+		r.Sections = append(r.Sections, Match{Numero: s.Numero, Titre: s.Titre, Score: score})
+	}
+	out := make([]Resultat, 0, len(ordre))
+	for _, ti := range ordre {
+		r := parTexte[ti]
+		sort.SliceStable(r.Sections, func(i, j int) bool { return r.Sections[i].Score > r.Sections[j].Score })
+		r.Total = len(r.Sections)
+		r.Sections = sansDoublon(r.Sections)
+		if len(r.Sections) > MaxMatches {
+			r.Sections = r.Sections[:MaxMatches]
+		}
+		t := txs[ti]
+		for k := range r.Sections {
+			s := t.Sections[r.Sections[k].Numero-1]
+			r.Sections[k].Extrait = extract([]rune(s.Titre+"\n"+s.propre), mots[0])
+		}
+		// Un texte qui traite le sujet en plusieurs endroits passe devant une
+		// section isolée : somme des meilleures sections.
+		for _, m := range r.Sections {
+			r.Score += m.Score
+		}
+		if bonus != nil {
+			r.Score *= bonus(t)
+		}
+		out = append(out, *r)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Score != out[j].Score {
+			return out[i].Score > out[j].Score
+		}
+		return out[i].Chemin < out[j].Chemin
+	})
+	return out
+}
+
+// poidsBibliographie réduit le score des listes de références, qui citent
+// des titres d'autres documents sans traiter le sujet.
+const poidsBibliographie = 0.2
+
+// bibliographie indique si un titre (normalisé) est celui d'une liste de
+// références.
+func bibliographie(titre string) bool {
+	return strings.Contains(titre, "references") || strings.Contains(titre, "bibliograph")
+}
+
+// cle ramène « 3.1.1. Titre » et sa reprise « §3.1.1 Titre » de l'annexe
+// d'exigences à la même clé.
+func cle(titre string) string {
+	t := strings.TrimPrefix(Fold(titre), "§")
+	if num, reste, ok := strings.Cut(t, " "); ok {
+		return strings.TrimSuffix(num, ".") + " " + reste
+	}
+	return t
+}
+
+// sansDoublon garde, parmi les sections classées, la première de chaque clé.
+func sansDoublon(ms []Match) []Match {
+	vu := map[string]bool{}
+	out := ms[:0:0]
+	for _, m := range ms {
+		k := cle(m.Titre)
+		if vu[k] {
+			continue
+		}
+		vu[k] = true
+		out = append(out, m)
 	}
 	return out
 }
 
+// Find renvoie les sections d'un seul texte qui contiennent tous les mots,
+// classées par pertinence (au plus MaxMatches).
+func (t Texte) Find(words []string) []Match {
+	r := Chercher([]Texte{t}, words, nil)
+	if len(r) == 0 {
+		return nil
+	}
+	return r[0].Sections
+}
+
 // extract découpe environ extraitRunes caractères autour de la première
-// occurrence de w. folded a le même nombre de runes que hay.
-func extract(hay []rune, folded, w string) string {
-	at := len([]rune(folded[:strings.Index(folded, w)]))
+// occurrence de w (déjà normalisé) dans hay.
+func extract(hay []rune, w string) string {
+	f, pos := foldPos(hay)
+	folded := string(f)
+	at := 0
+	if i := strings.Index(folded, w); i >= 0 {
+		at = pos[utf8.RuneCountInString(folded[:i])]
+	}
 	start := max(0, at-extraitRunes/3)
 	end := min(len(hay), start+extraitRunes)
 	ex := strings.Join(strings.Fields(string(hay[start:end])), " ")
@@ -354,28 +565,72 @@ func extract(hay []rune, folded, w string) string {
 	return ex
 }
 
-// accents associe une lettre accentuée à sa lettre de base (une rune pour
-// une rune : les positions restent alignées).
-var accents = map[rune]rune{
-	'à': 'a', 'â': 'a', 'ä': 'a', 'á': 'a', 'ç': 'c',
-	'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-	'î': 'i', 'ï': 'i', 'í': 'i', 'ô': 'o', 'ö': 'o', 'ó': 'o',
-	'ù': 'u', 'û': 'u', 'ü': 'u', 'ú': 'u', 'ÿ': 'y', 'ñ': 'n',
-	'œ': 'o', 'æ': 'a', '’': '\'',
+// accents associe une lettre accentuée ou une ligature (déjà en minuscule)
+// à son équivalent sans accent.
+var accents = map[rune]string{
+	'à': "a", 'â': "a", 'ä': "a", 'á': "a", 'ç': "c",
+	'é': "e", 'è': "e", 'ê': "e", 'ë': "e",
+	'î': "i", 'ï': "i", 'í': "i", 'ô': "o", 'ö': "o", 'ó': "o",
+	'ù': "u", 'û': "u", 'ü': "u", 'ú': "u", 'ÿ': "y", 'ñ': "n",
+	'œ': "oe", 'æ': "ae", '’': "'",
 }
 
-func foldRunes(rs []rune) []rune {
-	out := make([]rune, len(rs))
+// foldPos normalise rs (minuscules, sans accents, ligatures développées) et
+// renvoie, pour chaque rune produite, l'indice de la rune d'origine : une
+// ligature produit deux runes, les extraits restent alignés sur le texte.
+func foldPos(rs []rune) ([]rune, []int) {
+	out := make([]rune, 0, len(rs))
+	pos := make([]int, 0, len(rs))
 	for i, r := range rs {
 		r = unicode.ToLower(r)
 		if b, ok := accents[r]; ok {
-			r = b
+			for _, x := range b {
+				out = append(out, x)
+				pos = append(pos, i)
+			}
+			continue
 		}
-		out[i] = r
+		out = append(out, r)
+		pos = append(pos, i)
 	}
-	return out
+	return out, pos
 }
 
-// Fold met en minuscules et retire les accents, pour une recherche
-// insensible à la casse et aux accents (« Hygiène » trouve « hygiene »).
-func Fold(s string) string { return string(foldRunes([]rune(s))) }
+// Fold met en minuscules, retire les accents et développe œ et æ, pour une
+// recherche insensible à la casse et aux accents (« Hygiène » trouve
+// « hygiene », « coeur » trouve « cœur »).
+func Fold(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		r = unicode.ToLower(r)
+		if a, ok := accents[r]; ok {
+			b.WriteString(a)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// Mots découpe une requête en mots normalisés par Fold. Un identifiant collé
+// est séparé entre lettres et chiffres quand la partie lettres a au moins deux
+// lettres (« rfc9325 » → « rfc », « 9325 ») ; « x509 » reste entier. Comme
+// la recherche se fait par sous-chaîne, la coupe ne fait qu'élargir.
+func Mots(q string) []string {
+	rs := []rune(Fold(q))
+	var b strings.Builder
+	lettres := 0
+	for _, r := range rs {
+		if unicode.IsDigit(r) && lettres >= 2 {
+			b.WriteRune(' ')
+		}
+		if unicode.IsLetter(r) {
+			lettres++
+		} else {
+			lettres = 0
+		}
+		b.WriteRune(r)
+	}
+	return strings.Fields(b.String())
+}

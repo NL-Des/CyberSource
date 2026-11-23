@@ -1,36 +1,27 @@
 package index
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 )
 
 const root = "../lint/testdata/repo"
 
-func TestBuild(t *testing.T) {
-	data, n, err := Build(root, time.Date(2026, 11, 10, 9, 0, 0, 0, time.UTC))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var idx Index
-	if err := json.Unmarshal(data, &idx); err != nil {
-		t.Fatal(err)
-	}
-	if n != len(idx.Entrees) || n == 0 || idx.GenereLe != "2026-11-10T09:00:00Z" {
-		t.Fatalf("n=%d, %d entrées, genere_le=%s", n, len(idx.Entrees), idx.GenereLe)
+func TestLoad(t *testing.T) {
+	entries, err := Load(root)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("Load : %d entrées, %v", len(entries), err)
 	}
 	var valide *Entry
-	for i, e := range idx.Entrees {
+	for i, e := range entries {
 		if e.Chemin == "10-referentiels/sans-frontmatter.md" {
 			t.Error("entrée sans frontmatter incluse")
 		}
-		if i > 0 && idx.Entrees[i-1].Chemin >= e.Chemin {
-			t.Errorf("ordre : %s puis %s", idx.Entrees[i-1].Chemin, e.Chemin)
+		if i > 0 && entries[i-1].Chemin >= e.Chemin {
+			t.Errorf("ordre : %s puis %s", entries[i-1].Chemin, e.Chemin)
 		}
 		if e.Chemin == "10-referentiels/valide.md" {
-			valide = &idx.Entrees[i]
+			valide = &entries[i]
 		}
 	}
 	if valide == nil || valide.Type != "referentiel" || len(valide.Domaines) == 0 || valide.Lien == "" {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -60,6 +62,12 @@ func TestProtocol(t *testing.T) {
 	tools, err := cs.ListTools(ctx, nil)
 	if err != nil || len(tools.Tools) != 3 {
 		t.Fatalf("outils : %v, %v", tools, err)
+	}
+	for _, tool := range tools.Tools {
+		a := tool.Annotations
+		if tool.Title == "" || a == nil || !a.ReadOnlyHint || !a.IdempotentHint || a.OpenWorldHint == nil || *a.OpenWorldHint {
+			t.Errorf("annotations de %s : %+v", tool.Name, a)
+		}
 	}
 
 	res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "rechercher", Arguments: map[string]any{"domaines": []string{"gouvernance"}}})
@@ -147,5 +155,54 @@ func TestSearchAccents(t *testing.T) {
 	r, _ := Search(root, Query{Texte: "CÔRPS", Type: "referentiel"})
 	if r.Total == 0 {
 		t.Error("recherche insensible aux accents : aucun résultat")
+	}
+}
+
+func TestSearchPagination(t *testing.T) {
+	all, _ := Search(root, Query{})
+	if all.Total < 3 || all.Tronque {
+		t.Fatalf("sans filtre : total %d, tronqué %v", all.Total, all.Tronque)
+	}
+	var vus []string
+	for dec := 0; dec < all.Total; dec += 2 {
+		r, err := Search(root, Query{Limite: 2, Decalage: dec})
+		if err != nil || r.Total != all.Total || len(r.Resultats) > 2 {
+			t.Fatalf("page %d : %+v, %v", dec, r, err)
+		}
+		if fin := dec+2 >= all.Total; r.Tronque == fin || (!fin && !strings.Contains(r.Suite, fmt.Sprintf("decalage: %d", dec+2))) {
+			t.Errorf("page %d : tronque %v, suite %q", dec, r.Tronque, r.Suite)
+		}
+		for _, s := range r.Resultats {
+			vus = append(vus, s.Chemin)
+		}
+	}
+	if len(vus) != all.Total {
+		t.Errorf("pages : %d résultats vus sur %d", len(vus), all.Total)
+	}
+	if r, _ := Search(root, Query{Decalage: 999}); r.Resultats == nil || len(r.Resultats) != 0 {
+		t.Errorf("au-delà de la fin : %+v", r.Resultats)
+	}
+	if r, _ := Search(root, Query{Limite: 999}); len(r.Resultats) != min(all.Total, LimiteMax) {
+		t.Errorf("limite plafonnée : %d", len(r.Resultats))
+	}
+}
+
+func TestSearchClassement(t *testing.T) {
+	// « rfc1 » est coupé en « rfc 1 » ; l'entrée dont le titre ou le chemin
+	// contient les mots sort en tête.
+	r, err := Search(root, Query{Texte: "rfc1"})
+	if err != nil || r.Total == 0 || !strings.Contains(r.Resultats[0].Chemin, "rfc") {
+		t.Errorf("rfc1 : %+v, %v", r, err)
+	}
+}
+
+func TestTexteSommaireDeSection(t *testing.T) {
+	out, err := ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Section: "1", Sommaire: true})
+	if err != nil || out.Section == nil || out.Contenu != "" || out.Sommaire == nil || len(out.Sommaire) != 0 || out.Tronque {
+		t.Errorf("sommaire d'une section sans sous-section : %+v, %v", out, err)
+	}
+	out, err = ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Section: "1", Decalage: 999})
+	if err != nil || out.Contenu != "" || out.Tronque {
+		t.Errorf("contenu au-delà de la fin : %+v, %v", out, err)
 	}
 }

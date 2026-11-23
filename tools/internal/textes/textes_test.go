@@ -1,6 +1,7 @@
 package textes
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -169,5 +170,155 @@ func TestSectionNumero(t *testing.T) {
 		if err != nil || s.Titre != want {
 			t.Errorf("Section(%q) = %q, %v ; attendu %q", ref, s.Titre, err, want)
 		}
+	}
+}
+
+func TestFoldEtMots(t *testing.T) {
+	if got := Fold("Le CŒUR, l'Ætat’"); got != "le coeur, l'aetat'" {
+		t.Errorf("Fold = %q", got)
+	}
+	for q, want := range map[string]string{
+		"RFC9325":        "rfc|9325",
+		"x509":           "x509",
+		"TLS 1.3":        "tls|1.3",
+		"sha256 Hygiène": "sha|256|hygiene",
+	} {
+		if got := strings.Join(Mots(q), "|"); got != want {
+			t.Errorf("Mots(%q) = %q, attendu %q", q, got, want)
+		}
+	}
+}
+
+func TestExtraitLigature(t *testing.T) {
+	// Les ligatures développées ne décalent pas l'extrait.
+	hay := []rune(strings.Repeat("œ", 300) + " système cible")
+	if ex := extract(hay, "systeme"); !strings.Contains(ex, "système cible") {
+		t.Errorf("extrait = %q", ex)
+	}
+}
+
+func TestBM25(t *testing.T) {
+	docs := []Doc{
+		{Corps: "tls must tls"},
+		{Corps: "must must"},
+		{Corps: "must"},
+		{Titre: "tls", Corps: "must"},
+	}
+	c := NewCorpus([]string{"tls", "must"}, docs)
+	if c.Correspond(docs[1]) || !c.Correspond(docs[0]) {
+		t.Error("Correspond : tous les mots doivent être présents")
+	}
+	// Le mot rare (tls) pèse plus que le mot présent partout (must).
+	if c.Score(docs[0]) <= c.Score(docs[1]) {
+		t.Errorf("score tls %.3f ≤ score must %.3f", c.Score(docs[0]), c.Score(docs[1]))
+	}
+	if NewCorpus(nil, nil).Score(docs[0]) != 0 {
+		t.Error("corpus vide : score 0 attendu")
+	}
+}
+
+func TestChercherClassement(t *testing.T) {
+	parse := func(chemin, corps string) Texte {
+		tx, err := Parse(chemin, "---\nentree: 10-referentiels/x.md\n---\n"+corps)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tx
+	}
+	mention := parse("_textes/a.md", "## 1. Divers\n\nUn mot sur TLS parmi beaucoup d'autres choses sans rapport, longuement décrites ici.\n")
+	sujet := parse("_textes/b.md", "## 3.1. TLS\n\nTLS : utiliser TLS 1.3.\n\n## 4. Autre\n\nRien.\n\n## 8. Normative References\n\nTLS TLS TLS.\n\n"+
+		"## Annexe CyberSource — Exigences BCP 14\n\n### §3.1 TLS\n\n- **E1** TLS MUST.\n")
+	r := Chercher([]Texte{mention, sujet}, []string{"tls"}, nil)
+	if len(r) != 2 || r[0].Chemin != "_textes/b.md" {
+		t.Fatalf("classement = %+v", r)
+	}
+	var titres []string
+	for _, m := range r[0].Sections {
+		titres = append(titres, m.Titre)
+	}
+	// Le titre exact passe en tête, la reprise « §3.1 » de l'annexe est
+	// écartée, la bibliographie passe en dernier.
+	if want := "3.1. TLS|8. Normative References"; strings.Join(titres, "|") != want {
+		t.Errorf("sections = %q, attendu %q", titres, want)
+	}
+	if r[0].Total != 3 {
+		t.Errorf("Total = %d, attendu 3 (avant dédoublonnage)", r[0].Total)
+	}
+	// Le bonus multiplie le score d'un texte.
+	r = Chercher([]Texte{mention, sujet}, []string{"tls"}, func(tx Texte) float64 {
+		if tx.Chemin == "_textes/a.md" {
+			return 1000
+		}
+		return 1
+	})
+	if r[0].Chemin != "_textes/a.md" {
+		t.Errorf("bonus ignoré : %+v", r)
+	}
+	if Chercher([]Texte{sujet}, nil, nil) != nil {
+		t.Error("sans mot : nil attendu")
+	}
+}
+
+func TestSommaireCondense(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Préambule.\n\n## A\n\n")
+	for i := range 200 {
+		fmt.Fprintf(&b, "### Terme %d\n\nDéfinition.\n\n", i)
+	}
+	b.WriteString("## B\n\n### B1\n\n### B2\n\n### B3\n")
+	tx := Texte{Sections: split(b.String())}
+
+	som := tx.Sommaire(-1, 0)
+	var got []string
+	for _, s := range som.Sections {
+		got = append(got, fmt.Sprintf("%s:%d", s.Titre, s.SousSections))
+	}
+	if !som.Condense || som.Tronque || som.Total != 206 || strings.Join(got, "|") != "Préambule:0|A:200|B:3" {
+		t.Errorf("sommaire condensé = %q, %+v", got, som)
+	}
+
+	// Sous-sommaire plat de A : paginé par SeuilSommaire.
+	som = tx.Sommaire(1, 0)
+	if som.Condense || !som.Tronque || som.Suivant != SeuilSommaire || len(som.Sections) != SeuilSommaire || som.Sections[0].Titre != "Terme 0" {
+		t.Errorf("page 1 : %d sections, %+v", len(som.Sections), som)
+	}
+	som = tx.Sommaire(1, som.Suivant)
+	if som.Tronque || len(som.Sections) != 50 || som.Sections[49].Titre != "Terme 199" {
+		t.Errorf("page 2 : %d sections, tronqué %v", len(som.Sections), som.Tronque)
+	}
+	if som := tx.Sommaire(1, 999); len(som.Sections) != 0 {
+		t.Errorf("au-delà de la fin : %+v", som.Sections)
+	}
+
+	// Petit sommaire : inchangé, sans sous_sections.
+	if som := tx.Sommaire(202, 0); som.Condense || len(som.Sections) != 3 || som.Sections[0].SousSections != 0 {
+		t.Errorf("sous-sommaire de B : %+v", som)
+	}
+}
+
+func TestPage(t *testing.T) {
+	ligne := strings.Repeat("é", 99) + "\n"
+	contenu := strings.TrimRight(strings.Repeat(ligne, 700), "\n") // 70 000 caractères
+	var pages []string
+	dec := 0
+	for {
+		p, suivant := Page(contenu, dec)
+		if len([]rune(p)) > MaxContenu {
+			t.Fatalf("page de %d caractères", len([]rune(p)))
+		}
+		pages = append(pages, p)
+		if suivant == 0 {
+			break
+		}
+		dec = suivant
+	}
+	if len(pages) != 3 || strings.Join(pages, "\n") != contenu {
+		t.Errorf("%d pages, recomposition fidèle : %v", len(pages), strings.Join(pages, "\n") == contenu)
+	}
+	if p, s := Page("court", 0); p != "court" || s != 0 {
+		t.Errorf("Page(court) = %q, %d", p, s)
+	}
+	if p, s := Page("court", 10); p != "" || s != 0 {
+		t.Errorf("Page au-delà = %q, %d", p, s)
 	}
 }
