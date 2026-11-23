@@ -55,4 +55,4 @@ go vet ./... && go test ./...                 # vérifications et tests (sans r�
 - **Phase 6** : conventions découpées par tâche dans `_conventions/`, `architecture.md` réduit à un index. ✅
 - **Phase 7** : retrait de la veille automatique (`cyber veille`, digests, outil MCP `dernier_digest`) ; `60-veille/sources.md` reste une liste de flux à consulter soi-même. ✅
 - **Phase 8** : corpus de 231 RFC en vigueur (une entrée et un texte par RFC) ; commande `cyber rfc`, champ `texte_source` des textes, annexe « Exigences BCP 14 » ; serveur MCP 0.4.0. ✅
-- **Phase 9** : vérification du serveur MCP ; réponses classées (BM25) et paginées, sommaires condensés, normalisation de « œ » et « æ » et des identifiants collés, annotations d'outils complètes ; suppression d'`index.json` ; serveur MCP 0.5.0. ✅
+- **Phase 9** : vérification du serveur MCP ; réponses classées (BM25) et paginées, sommaires condensés, normalisation de « œ » et « æ » et des identifiants collés, recherche d'expressions exactes entre guillemets (pluriel en « s » toléré), annotations d'outils complètes ; suppression d'`index.json` ; serveur MCP 0.5.0. ✅

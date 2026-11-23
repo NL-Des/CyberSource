@@ -107,19 +107,19 @@ Seconde note.`)}
 
 func TestFind(t *testing.T) {
 	tx := load(t)
-	m := tx.Find([]string{Fold("Multifacteur"), "12"})
+	m := tx.Find(Termes("Multifacteur 12"))
 	if len(m) != 1 || m[0].Numero != 3 || !strings.Contains(m[0].Extrait, "multifacteur") {
 		t.Fatalf("Find = %+v", m)
 	}
 	// Les accents du texte n'empêchent pas la correspondance.
-	if m := tx.Find([]string{"hygiene"}); len(m) != 1 || m[0].Numero != 4 {
+	if m := tx.Find(Termes("hygiene")); len(m) != 1 || m[0].Numero != 4 {
 		t.Errorf("Find(hygiene) = %+v", m)
 	}
 	// La recherche porte sur le texte propre : le chapitre 1 ne répète pas R1.
-	if m := tx.Find([]string{"robustes"}); len(m) != 1 {
+	if m := tx.Find(Termes("robustes")); len(m) != 1 {
 		t.Errorf("Find(robustes) = %+v, attendu une seule section", m)
 	}
-	if m := tx.Find([]string{"absent"}); m != nil {
+	if m := tx.Find(Termes("absent")); m != nil {
 		t.Errorf("Find(absent) = %+v", m)
 	}
 }
@@ -174,7 +174,7 @@ func TestSectionNumero(t *testing.T) {
 }
 
 func TestFoldEtMots(t *testing.T) {
-	if got := Fold("Le CŒUR, l'Ætat’"); got != "le coeur, l'aetat'" {
+	if got := Fold("Le  CŒUR,\n\t l'Ætat’"); got != "le coeur, l'aetat'" {
 		t.Errorf("Fold = %q", got)
 	}
 	for q, want := range map[string]string{
@@ -192,7 +192,7 @@ func TestFoldEtMots(t *testing.T) {
 func TestExtraitLigature(t *testing.T) {
 	// Les ligatures développées ne décalent pas l'extrait.
 	hay := []rune(strings.Repeat("œ", 300) + " système cible")
-	if ex := extract(hay, "systeme"); !strings.Contains(ex, "système cible") {
+	if ex := extract(hay, Terme{Texte: "systeme"}); !strings.Contains(ex, "système cible") {
 		t.Errorf("extrait = %q", ex)
 	}
 }
@@ -204,7 +204,7 @@ func TestBM25(t *testing.T) {
 		{Corps: "must"},
 		{Titre: "tls", Corps: "must"},
 	}
-	c := NewCorpus([]string{"tls", "must"}, docs)
+	c := NewCorpus(Termes("tls must"), docs)
 	if c.Correspond(docs[1]) || !c.Correspond(docs[0]) {
 		t.Error("Correspond : tous les mots doivent être présents")
 	}
@@ -228,7 +228,7 @@ func TestChercherClassement(t *testing.T) {
 	mention := parse("_textes/a.md", "## 1. Divers\n\nUn mot sur TLS parmi beaucoup d'autres choses sans rapport, longuement décrites ici.\n")
 	sujet := parse("_textes/b.md", "## 3.1. TLS\n\nTLS : utiliser TLS 1.3.\n\n## 4. Autre\n\nRien.\n\n## 8. Normative References\n\nTLS TLS TLS.\n\n"+
 		"## Annexe CyberSource — Exigences BCP 14\n\n### §3.1 TLS\n\n- **E1** TLS MUST.\n")
-	r := Chercher([]Texte{mention, sujet}, []string{"tls"}, nil)
+	r := Chercher([]Texte{mention, sujet}, Termes("tls"), nil)
 	if len(r) != 2 || r[0].Chemin != "_textes/b.md" {
 		t.Fatalf("classement = %+v", r)
 	}
@@ -245,7 +245,7 @@ func TestChercherClassement(t *testing.T) {
 		t.Errorf("Total = %d, attendu 3 (avant dédoublonnage)", r[0].Total)
 	}
 	// Le bonus multiplie le score d'un texte.
-	r = Chercher([]Texte{mention, sujet}, []string{"tls"}, func(tx Texte) float64 {
+	r = Chercher([]Texte{mention, sujet}, Termes("tls"), func(tx Texte) float64 {
 		if tx.Chemin == "_textes/a.md" {
 			return 1000
 		}
@@ -320,5 +320,101 @@ func TestPage(t *testing.T) {
 	}
 	if p, s := Page("court", 10); p != "" || s != 0 {
 		t.Errorf("Page au-delà = %q, %d", p, s)
+	}
+}
+
+func TestTermes(t *testing.T) {
+	str := func(ts []Terme) string {
+		var out []string
+		for _, x := range ts {
+			if x.Exact {
+				out = append(out, `"`+x.Texte+`"`)
+			} else {
+				out = append(out, x.Texte)
+			}
+		}
+		return strings.Join(out, "|")
+	}
+	for q, want := range map[string]string{
+		`"Mot de  passe" ANSSI`:    `"mot de passe"|anssi`,
+		"« mot de passe » rfc9325": `"mot de passe"|rfc|9325`,
+		"“TLS 1.3”":                `"tls 1.3"`,
+		`tls "non fermé`:           `tls|"non ferme"`,
+		`"" vide`:                  "vide",
+		"sans guillemets":          "sans|guillemets",
+	} {
+		if got := str(Termes(q)); got != want {
+			t.Errorf("Termes(%q) = %s, attendu %s", q, got, want)
+		}
+	}
+}
+
+func TestTermeExact(t *testing.T) {
+	tls := Exacte("tls")
+	for s, n := range map[string]int{
+		"tls":                   1,
+		"starttls et tlsa":      0,
+		"tls, (tls) et tls1":    2,
+		"le tls/dtls puis tls.": 2,
+		"":                      0,
+	} {
+		if got := tls.count(s); got != n {
+			t.Errorf("count(%q) = %d, attendu %d", s, got, n)
+		}
+		if got := tls.index(s) >= 0; got != (n > 0) {
+			t.Errorf("index(%q) trouvé = %v", s, got)
+		}
+	}
+	mdp := Exacte("mot de passe")
+	if mdp.index("un remot de passe") >= 0 || mdp.index(Fold("Le mot\nde passe")) < 0 {
+		t.Error("expression : mots entiers, retour à la ligne toléré")
+	}
+	// Un mot simple reste une sous-chaîne.
+	if (Terme{Texte: "tls"}).count("starttls tlsa") != 2 {
+		t.Error("mot simple : sous-chaîne attendue")
+	}
+}
+
+func TestChercherExpression(t *testing.T) {
+	tx, err := Parse("_textes/a.md", "---\nentree: 10-referentiels/x.md\n---\n## 1. Remote\n\nThe remote device de passe.\n\n## 2. Authentification\n\nChoisir un mot\nde passe robuste.\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Mots séparés : « mot » est dans « remote », les deux sections répondent.
+	if r := tx.Find(Termes("mot de passe")); len(r) != 2 {
+		t.Errorf("mots séparés : %+v", r)
+	}
+	// Expression exacte : seule la vraie, coupée par un retour à la ligne.
+	r := tx.Find(Termes(`"mot de passe"`))
+	if len(r) != 1 || r[0].Numero != 2 || !strings.Contains(r[0].Extrait, "mot de passe robuste") {
+		t.Errorf("expression : %+v", r)
+	}
+}
+
+func TestTermePluriel(t *testing.T) {
+	for expr, cas := range map[string]map[string]bool{
+		"mot de passe": {
+			"un mot de passe":     true,
+			"des mots de passe":   true,
+			"les mots des passes": true,
+			"un mot\nde passe":    true,
+			"un remot de passe":   false,
+			"un mot de passeport": false,
+		},
+		"mots de passe": {"un mot de passe": true, "des mots de passe": true},
+		"dns":           {"le dns": true, "les dnss": true, "un dn": false},
+		"process":       {"process": true, "proces": false},
+		"tls 1.3":       {"tls 1.3": true, "tls 1.3s": false, "tls 1.30": false},
+		"x.509":         {"un certificat x.509": true, "x.509s": false},
+	} {
+		tm := Exacte(expr)
+		for s, want := range cas {
+			if got := tm.index(Fold(s)) >= 0; got != want {
+				t.Errorf("%q dans %q : %v, attendu %v", expr, s, got, want)
+			}
+		}
+	}
+	if n := Exacte("clé").count(Fold("une clé, deux clés, la cléf")); n != 2 {
+		t.Errorf("count(clé) = %d, attendu 2", n)
 	}
 }

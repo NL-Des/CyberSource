@@ -30,7 +30,7 @@ const (
 
 // Query regroupe les filtres de recherche ; un filtre vide est ignoré.
 type Query struct {
-	Texte    string   `json:"texte,omitempty" jsonschema:"mots à chercher (sans casse ni accents) dans le titre, l'organisme, le chemin et le texte ; tous doivent être présents ; résultats classés par pertinence"`
+	Texte    string   `json:"texte,omitempty" jsonschema:"mots à chercher (sans casse ni accents) dans le titre, l'organisme, le chemin et le texte ; tous doivent être présents ; une expression entre guillemets est cherchée telle quelle, en mots entiers, pluriel en « s » toléré (ex. \"mot de passe\" trouve aussi « mots de passe » ; \"tls\" ne trouve pas starttls) ; résultats classés par pertinence"`
 	Domaines []string `json:"domaines,omitempty" jsonschema:"au moins un de ces domaines (ex. durcissement, detection, gouvernance, offensif)"`
 	Type     string   `json:"type,omitempty" jsonschema:"guide, referentiel, outil, depot ou statut"`
 	Source   string   `json:"source,omitempty" jsonschema:"officielle, communautaire ou commerciale"`
@@ -93,7 +93,7 @@ func Search(root string, q Query) (SearchResult, error) {
 	if err != nil {
 		return SearchResult{}, err
 	}
-	words := textes.Mots(q.Texte)
+	words := textes.Termes(q.Texte)
 	limite := q.Limite
 	if limite <= 0 {
 		limite = LimiteDefaut
@@ -293,6 +293,7 @@ func New(root string) *mcp.Server {
 			"Chercher avec `rechercher`, puis lire une entrée avec `lire_entree`. Privilégier les entrées `source: officielle`. " +
 			"Certaines entrées ont un `texte_integral` (PDF officiel ou RFC converti en Markdown) : `rechercher` avec `dans_textes` renvoie les sections qui contiennent les mots, " +
 			"et `lire_texte` donne le sommaire puis une section à la fois. Ne pas lire un texte entier quand une section suffit. " +
+			"Mettre une expression entre guillemets pour la chercher telle quelle, en mots entiers, pluriel en « s » toléré (\"mot de passe\" trouve aussi « mots de passe »). " +
 			"Les résultats sont classés par pertinence et paginés : si `tronque` est vrai, `suite` indique le `decalage` de la page suivante ; mieux vaut souvent affiner la recherche. " +
 			"Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion ; leur texte se termine par l'annexe " +
 			"« Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED (identifiants E1, E2…, avec sa section §N.N). " +
@@ -307,7 +308,7 @@ func New(root string) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "rechercher",
 		Title:       "Rechercher dans CyberSource",
-		Description: "Cherche des entrées de la base par texte (sans casse ni accents), domaines, type, source ou langue. Résultats classés par pertinence (sources officielles favorisées) et paginés : `limite` (défaut 20), `decalage`, `tronque` et `suite`. Sans filtre, liste toutes les entrées. Avec `dans_textes`, cherche aussi dans les textes intégraux et renvoie leurs sections les plus pertinentes.",
+		Description: "Cherche des entrées de la base par texte (sans casse ni accents ; \"expression exacte\" entre guillemets, en mots entiers), domaines, type, source ou langue. Résultats classés par pertinence (sources officielles favorisées) et paginés : `limite` (défaut 20), `decalage`, `tronque` et `suite`. Sans filtre, liste toutes les entrées. Avec `dans_textes`, cherche aussi dans les textes intégraux et renvoie leurs sections les plus pertinentes.",
 		Annotations: ro("Rechercher dans CyberSource"),
 	}, func(_ context.Context, _ *mcp.CallToolRequest, q Query) (*mcp.CallToolResult, SearchResult, error) {
 		r, err := Search(root, q)

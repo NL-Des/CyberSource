@@ -1,9 +1,6 @@
 package textes
 
-import (
-	"math"
-	"strings"
-)
+import "math"
 
 // Paramètres usuels de BM25.
 const (
@@ -25,16 +22,17 @@ type Doc struct {
 	Corps string
 }
 
-func (d Doc) contient(w string) bool {
-	return strings.Contains(d.Titre, w) || strings.Contains(d.Meta, w) || strings.Contains(d.Corps, w)
+func (d Doc) contient(w Terme) bool {
+	return w.index(d.Titre) >= 0 || w.index(d.Meta) >= 0 || w.index(d.Corps) >= 0
 }
 
-// tf compte les occurrences de w, pondérées par champ. Le comptage se fait
-// par sous-chaîne, comme la correspondance.
-func (d Doc) tf(w string) float64 {
-	return float64(strings.Count(d.Corps, w)) +
-		poidsTitre*float64(strings.Count(d.Titre, w)) +
-		poidsMeta*float64(strings.Count(d.Meta, w))
+// tf compte les occurrences de w, pondérées par champ, avec la même règle
+// que la correspondance (sous-chaîne pour un mot, mots entiers pour une
+// expression exacte).
+func (d Doc) tf(w Terme) float64 {
+	return float64(w.count(d.Corps)) +
+		poidsTitre*float64(w.count(d.Titre)) +
+		poidsMeta*float64(w.count(d.Meta))
 }
 
 func (d Doc) longueur() int { return len(d.Titre) + len(d.Meta) + len(d.Corps) }
@@ -42,14 +40,14 @@ func (d Doc) longueur() int { return len(d.Titre) + len(d.Meta) + len(d.Corps) }
 // Corpus rassemble les statistiques d'un ensemble de documents pour une
 // requête : un mot présent partout (« must ») pèse peu, un mot rare beaucoup.
 type Corpus struct {
-	mots []string
+	mots []Terme
 	df   []int // documents qui contiennent chaque mot
 	n    int
 	moy  float64 // longueur moyenne d'un document
 }
 
-// NewCorpus calcule les statistiques de docs pour mots (déjà normalisés).
-func NewCorpus(mots []string, docs []Doc) Corpus {
+// NewCorpus calcule les statistiques de docs pour les termes de la requête.
+func NewCorpus(mots []Terme, docs []Doc) Corpus {
 	c := Corpus{mots: mots, df: make([]int, len(mots)), n: len(docs)}
 	total := 0
 	for _, d := range docs {
@@ -66,7 +64,7 @@ func NewCorpus(mots []string, docs []Doc) Corpus {
 	return c
 }
 
-// Correspond indique si d contient tous les mots.
+// Correspond indique si d contient tous les termes.
 func (c Corpus) Correspond(d Doc) bool {
 	for _, w := range c.mots {
 		if !d.contient(w) {

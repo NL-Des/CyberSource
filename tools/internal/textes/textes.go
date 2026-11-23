@@ -429,10 +429,9 @@ type Resultat struct {
 
 // Chercher renvoie, pour chaque texte qui en contient, les sections (texte
 // propre, sans les sous-sections, titre compris) qui contiennent tous les
-// mots, classées par BM25 sur l'ensemble des sections de txs. bonus (nil
-// accepté) multiplie le score d'un texte. Les mots doivent déjà être passés
-// par Mots ou Fold. Les textes sont triés par score décroissant, puis par chemin.
-func Chercher(txs []Texte, mots []string, bonus func(Texte) float64) []Resultat {
+// termes, classées par BM25 sur l'ensemble des sections de txs. bonus (nil
+// accepté) multiplie le score d'un texte. Les termes viennent de Termes. Les textes sont triés par score décroissant, puis par chemin.
+func Chercher(txs []Texte, mots []Terme, bonus func(Texte) float64) []Resultat {
 	if len(mots) == 0 {
 		return nil
 	}
@@ -536,7 +535,7 @@ func sansDoublon(ms []Match) []Match {
 
 // Find renvoie les sections d'un seul texte qui contiennent tous les mots,
 // classées par pertinence (au plus MaxMatches).
-func (t Texte) Find(words []string) []Match {
+func (t Texte) Find(words []Terme) []Match {
 	r := Chercher([]Texte{t}, words, nil)
 	if len(r) == 0 {
 		return nil
@@ -545,12 +544,12 @@ func (t Texte) Find(words []string) []Match {
 }
 
 // extract découpe environ extraitRunes caractères autour de la première
-// occurrence de w (déjà normalisé) dans hay.
-func extract(hay []rune, w string) string {
+// occurrence de w dans hay.
+func extract(hay []rune, w Terme) string {
 	f, pos := foldPos(hay)
 	folded := string(f)
 	at := 0
-	if i := strings.Index(folded, w); i >= 0 {
+	if i := w.index(folded); i >= 0 {
 		at = pos[utf8.RuneCountInString(folded[:i])]
 	}
 	start := max(0, at-extraitRunes/3)
@@ -575,13 +574,19 @@ var accents = map[rune]string{
 	'œ': "oe", 'æ': "ae", '’': "'",
 }
 
-// foldPos normalise rs (minuscules, sans accents, ligatures développées) et
+// foldPos normalise rs comme Fold et
 // renvoie, pour chaque rune produite, l'indice de la rune d'origine : une
 // ligature produit deux runes, les extraits restent alignés sur le texte.
 func foldPos(rs []rune) ([]rune, []int) {
 	out := make([]rune, 0, len(rs))
 	pos := make([]int, 0, len(rs))
 	for i, r := range rs {
+		if unicode.IsSpace(r) {
+			if len(out) > 0 && out[len(out)-1] == ' ' {
+				continue
+			}
+			r = ' '
+		}
 		r = unicode.ToLower(r)
 		if b, ok := accents[r]; ok {
 			for _, x := range b {
@@ -596,13 +601,24 @@ func foldPos(rs []rune) ([]rune, []int) {
 	return out, pos
 }
 
-// Fold met en minuscules, retire les accents et développe œ et æ, pour une
+// Fold met en minuscules, retire les accents, développe œ et æ et réduit
+// toute suite d'espaces (retours à la ligne compris) à une espace, pour une
 // recherche insensible à la casse et aux accents (« Hygiène » trouve
-// « hygiene », « coeur » trouve « cœur »).
+// « hygiene », « coeur » trouve « cœur ») et pour qu'une expression exacte
+// soit trouvée même coupée par un retour à la ligne.
 func Fold(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
+	espace := false
 	for _, r := range s {
+		if unicode.IsSpace(r) {
+			if !espace {
+				b.WriteByte(' ')
+			}
+			espace = true
+			continue
+		}
+		espace = false
 		r = unicode.ToLower(r)
 		if a, ok := accents[r]; ok {
 			b.WriteString(a)
@@ -611,26 +627,4 @@ func Fold(s string) string {
 		b.WriteRune(r)
 	}
 	return b.String()
-}
-
-// Mots découpe une requête en mots normalisés par Fold. Un identifiant collé
-// est séparé entre lettres et chiffres quand la partie lettres a au moins deux
-// lettres (« rfc9325 » → « rfc », « 9325 ») ; « x509 » reste entier. Comme
-// la recherche se fait par sous-chaîne, la coupe ne fait qu'élargir.
-func Mots(q string) []string {
-	rs := []rune(Fold(q))
-	var b strings.Builder
-	lettres := 0
-	for _, r := range rs {
-		if unicode.IsDigit(r) && lettres >= 2 {
-			b.WriteRune(' ')
-		}
-		if unicode.IsLetter(r) {
-			lettres++
-		} else {
-			lettres = 0
-		}
-		b.WriteRune(r)
-	}
-	return strings.Fields(b.String())
 }

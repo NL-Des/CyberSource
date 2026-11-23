@@ -51,7 +51,7 @@ Le serveur MCP `cybersource` (commande `cyber mcp`) permet à Claude Code d'inte
 Les réponses restent courtes pour ne pas saturer le contexte de l'IA :
 - `rechercher` classe les résultats par pertinence (score BM25 : un mot rare pèse plus qu'un mot courant, un mot du titre plus qu'un mot du corps, sources officielles favorisées) et les pagine (`limite`, 20 par défaut ; `decalage`). Si `tronque` est vrai, `suite` donne le décalage de la page suivante. Avec `dans_textes`, chaque texte intégral renvoie ses 3 sections les plus pertinentes, 10 textes par page.
 - `lire_texte` condense un sommaire de plus de 150 sections aux niveaux de titre les plus hauts, avec le nombre de `sous_sections` de chacun ; `section` + `sommaire: true` donne le sommaire d'une section. Un sommaire ou un contenu trop long (plus de 30 000 caractères) est paginé de la même façon.
-- La recherche ignore la casse et les accents (« coeur » trouve « cœur ») et sépare les identifiants collés (« rfc9325 » trouve « RFC 9325 »).
+- La recherche ignore la casse et les accents (« coeur » trouve « cœur ») et sépare les identifiants collés (« rfc9325 » trouve « RFC 9325 »). Un mot seul est cherché comme fragment (« tls » trouve aussi « starttls »). Une expression entre guillemets (`"mot de passe"`, « mot de passe ») est cherchée telle quelle, en mots entiers, même coupée par un retour à la ligne  : `"tls"` ne trouve plus « starttls ». Le pluriel en « s » est toléré : `"mot de passe"` et `"mots de passe"` trouvent les deux formes (un mot de 4 caractères ou plus finissant par un seul « s » est ramené au singulier, « dns » et « process » restent entiers).
 
 ```mermaid
 sequenceDiagram
