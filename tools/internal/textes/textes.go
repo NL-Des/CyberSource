@@ -10,9 +10,9 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -31,10 +31,14 @@ const (
 	FieldTexteSource = "texte_source"
 	FieldVersionDoc  = "version_document"
 	FieldConvertiLe  = "converti_le"
+	// Relations figées d'une RFC (déclarées dans son en-tête) : RFC qu'elle
+	// met à jour (« Updates ») et qu'elle remplace (« Obsoletes »).
+	FieldMetAJour = "met_a_jour"
+	FieldRemplace = "remplace"
 )
 
 // KnownFields : champs autorisés dans le frontmatter d'un texte.
-var KnownFields = []string{FieldEntree, FieldPDF, FieldTexteSource, FieldVersionDoc, FieldConvertiLe}
+var KnownFields = []string{FieldEntree, FieldPDF, FieldTexteSource, FieldVersionDoc, FieldMetAJour, FieldRemplace, FieldConvertiLe}
 
 // Section est une partie du texte délimitée par un titre Markdown.
 type Section struct {
@@ -159,6 +163,18 @@ func heading(line string) (int, string, bool) {
 	return n, strings.TrimSpace(strings.TrimRight(line[n:], "# ")), true
 }
 
+// marqueurListe reconnaît un marqueur d'élément de liste en tête de ligne
+// (« - », « * », « 2. », « a. »), éventuellement répété (liste imbriquée).
+var marqueurListe = regexp.MustCompile(`^\s*(?:(?:[-*+]|[0-9]+[.)]|[a-z][.)])\s+)+`)
+
+// fenceCode indique si la ligne ouvre ou ferme un bloc de code délimité par
+// « ``` », y compris en tête d'un élément de liste (« 2. ``` », du
+// CommonMark valide, produit par cyber rfc quand une définition commence par
+// du texte préformaté).
+func fenceCode(l string) bool {
+	return strings.HasPrefix(strings.TrimSpace(marqueurListe.ReplaceAllString(l, "")), "```")
+}
+
 func split(body string) []Section {
 	lines := strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
 	type mark struct {
@@ -168,7 +184,7 @@ func split(body string) []Section {
 	var marks []mark
 	inCode := false
 	for i, l := range lines {
-		if strings.HasPrefix(strings.TrimSpace(l), "```") {
+		if fenceCode(l) {
 			inCode = !inCode
 			continue
 		}
@@ -216,6 +232,44 @@ func split(body string) []Section {
 			propre: join(start, nextAny),
 			entier: entier,
 		})
+	}
+	return out
+}
+
+// SeuilGeant est la taille (en caractères), hors blocs de code, au-delà de
+// laquelle le texte propre d'une section signale probablement un découpage
+// manqué (titres avalés). Les vecteurs de test et le code n'y comptent pas.
+const SeuilGeant = 50000
+
+// horsCode compte les caractères de s situés hors des blocs de code.
+func horsCode(s string) int {
+	n, code := 0, false
+	for _, l := range strings.Split(s, "\n") {
+		if fenceCode(l) {
+			code = !code
+			continue
+		}
+		if !code {
+			n += utf8.RuneCountInString(l) + 1
+		}
+	}
+	return n
+}
+
+// Geante est une section dont le texte propre dépasse SeuilGeant hors code.
+type Geante struct {
+	Section
+	HorsCode int
+}
+
+// SectionsGeantes renvoie les sections dont le texte propre (sans les
+// sous-sections), hors blocs de code, dépasse seuil caractères.
+func (t Texte) SectionsGeantes(seuil int) []Geante {
+	var out []Geante
+	for _, s := range t.Sections {
+		if n := horsCode(s.propre); n > seuil {
+			out = append(out, Geante{s, n})
+		}
 	}
 	return out
 }
@@ -325,26 +379,31 @@ func Page(contenu string, decalage int) (string, int) {
 // maxCandidats borne la liste des sections proposées quand un titre est ambigu.
 const maxCandidats = 30
 
-// Section renvoie une section par son numéro (« 3 ») ou par son titre, sans
-// casse ni accents. Le titre est cherché en quatre passes : titre exact, puis
-// identifiant exact (partie avant « — », ex. « R12 », « Fiche 2 »), puis
-// numéro de section en tête du titre (« 3.1.1 »), puis correspondance
-// partielle. Si une passe trouve plusieurs sections, aucune
+// SectionNumero renvoie la section de numéro n (position dans le sommaire,
+// à partir de 1) et son contenu, sous-sections comprises.
+func (t Texte) SectionNumero(n int) (Section, string, error) {
+	if n < 1 || n > len(t.Sections) {
+		return Section{}, "", fmt.Errorf("numero %d inexistant : le sommaire compte %d sections", n, len(t.Sections))
+	}
+	s := t.Sections[n-1]
+	return s, s.entier, nil
+}
+
+// Section renvoie une section par son titre, son identifiant ou son numéro
+// de chapitre, sans casse ni accents (la position dans le sommaire se
+// demande avec SectionNumero). La référence est cherchée en quatre passes :
+// titre exact, puis identifiant exact (partie avant « — », ex. « R12 »,
+// « Fiche 2 »), puis numéro de chapitre en tête du titre (« 4 » trouve
+// « 4. Definitions », « 3.1.1 » trouve « 3.1.1. Titre »), puis
+// correspondance partielle. Si une passe trouve plusieurs sections, aucune
 // n'est choisie au hasard : l'erreur liste leurs numéros et leur section
-// parente, pour redemander la bonne par son numéro. Le contenu renvoyé
+// parente, pour redemander la bonne par son numero. Le contenu renvoyé
 // comprend les sous-sections.
 func (t Texte) Section(ref string) (Section, string, error) {
 	ref = strings.TrimSpace(ref)
-	if n, err := strconv.Atoi(ref); err == nil {
-		if n < 1 || n > len(t.Sections) {
-			return Section{}, "", fmt.Errorf("section %d inexistante : le texte en compte %d", n, len(t.Sections))
-		}
-		s := t.Sections[n-1]
-		return s, s.entier, nil
-	}
 	want := Fold(ref)
 	if want == "" {
-		return Section{}, "", fmt.Errorf("section vide : donner un numéro ou un titre")
+		return Section{}, "", fmt.Errorf("section vide : donner un titre, un identifiant ou un numéro de chapitre")
 	}
 	num := strings.TrimSuffix(want, ".")
 	passes := []func(titre string) bool{
@@ -372,13 +431,13 @@ func (t Texte) Section(ref string) (Section, string, error) {
 			return Section{}, "", t.ambigu(ref, found)
 		}
 	}
-	return Section{}, "", fmt.Errorf("section %q introuvable : consulter le sommaire", ref)
+	return Section{}, "", fmt.Errorf("section %q introuvable : consulter le sommaire, puis demander la section par son titre ou par son numero (position dans le sommaire)", ref)
 }
 
 // ambigu construit l'erreur qui liste les sections candidates d'un titre ambigu.
 func (t Texte) ambigu(ref string, idx []int) error {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d sections correspondent à %q : redemander la bonne par son numéro.", len(idx), ref)
+	fmt.Fprintf(&b, "%d sections correspondent à %q : redemander la bonne avec numero: <n°>.", len(idx), ref)
 	for k, i := range idx {
 		if k == maxCandidats {
 			fmt.Fprintf(&b, "\n- … et %d autres : préciser le titre ou consulter le sommaire", len(idx)-k)
@@ -470,14 +529,14 @@ func Chercher(txs []Texte, mots []Terme, bonus func(Texte) float64) []Resultat {
 		r := parTexte[ti]
 		sort.SliceStable(r.Sections, func(i, j int) bool { return r.Sections[i].Score > r.Sections[j].Score })
 		r.Total = len(r.Sections)
-		r.Sections = sansDoublon(r.Sections)
+		r.Sections = sansDoublon(sansBibliographie(r.Sections))
 		if len(r.Sections) > MaxMatches {
 			r.Sections = r.Sections[:MaxMatches]
 		}
 		t := txs[ti]
 		for k := range r.Sections {
 			s := t.Sections[r.Sections[k].Numero-1]
-			r.Sections[k].Extrait = extract([]rune(s.Titre+"\n"+s.propre), mots[0])
+			r.Sections[k].Extrait = extract([]rune(s.Titre+"\n"+s.propre), mots)
 		}
 		// Un texte qui traite le sujet en plusieurs endroits passe devant une
 		// section isolée : somme des meilleures sections.
@@ -506,6 +565,22 @@ const poidsBibliographie = 0.2
 // références.
 func bibliographie(titre string) bool {
 	return strings.Contains(titre, "references") || strings.Contains(titre, "bibliograph")
+}
+
+// sansBibliographie retire les listes de références quand le texte
+// correspond aussi ailleurs : elles citent le sujet sans le traiter. Un texte
+// qui ne correspond que dans ses références les garde (score pénalisé).
+func sansBibliographie(ms []Match) []Match {
+	out := ms[:0:0]
+	for _, m := range ms {
+		if !bibliographie(Fold(m.Titre)) {
+			out = append(out, m)
+		}
+	}
+	if len(out) == 0 {
+		return ms
+	}
+	return out
 }
 
 // cle ramène « 3.1.1. Titre » et sa reprise « §3.1.1 Titre » de l'annexe
@@ -543,16 +618,53 @@ func (t Texte) Find(words []Terme) []Match {
 	return r[0].Sections
 }
 
-// extract découpe environ extraitRunes caractères autour de la première
-// occurrence de w dans hay.
-func extract(hay []rune, w Terme) string {
+// maxOccurrences borne le nombre d'occurrences de chaque terme examinées
+// pour placer un extrait.
+const maxOccurrences = 500
+
+// extract découpe environ extraitRunes caractères de hay autour du passage
+// le plus dense en termes cherchés : la fenêtre qui contient le plus de
+// termes distincts, puis le plus d'occurrences ; à défaut, le début.
+func extract(hay []rune, mots []Terme) string {
 	f, pos := foldPos(hay)
 	folded := string(f)
-	at := 0
-	if i := w.index(folded); i >= 0 {
-		at = pos[utf8.RuneCountInString(folded[:i])]
+	// Positions en runes du texte normalisé, pour chaque terme.
+	type occ struct{ at, terme int }
+	var occs []occ
+	for k, w := range mots {
+		prev, prevRune := 0, 0
+		for _, b := range w.occurrences(folded, maxOccurrences) {
+			prevRune += utf8.RuneCountInString(folded[prev:b])
+			prev = b
+			occs = append(occs, occ{prevRune, k})
+		}
 	}
-	start := max(0, at-extraitRunes/3)
+	sort.Slice(occs, func(i, j int) bool { return occs[i].at < occs[j].at })
+	// Fenêtre glissante de largeur fenetre sur les occurrences.
+	const fenetre = extraitRunes * 2 / 3
+	at, best, bestN := 0, -1, -1
+	compte := make([]int, len(mots))
+	distincts, j := 0, 0
+	for i := range occs {
+		for j < len(occs) && occs[j].at < occs[i].at+fenetre {
+			if compte[occs[j].terme] == 0 {
+				distincts++
+			}
+			compte[occs[j].terme]++
+			j++
+		}
+		if n := j - i; distincts > best || distincts == best && n > bestN {
+			best, bestN, at = distincts, n, occs[i].at
+		}
+		compte[occs[i].terme]--
+		if compte[occs[i].terme] == 0 {
+			distincts--
+		}
+	}
+	if len(pos) > 0 && at < len(pos) {
+		at = pos[at]
+	}
+	start := max(0, at-extraitRunes/6)
 	end := min(len(hay), start+extraitRunes)
 	ex := strings.Join(strings.Fields(string(hay[start:end])), " ")
 	if start > 0 {

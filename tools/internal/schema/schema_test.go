@@ -96,3 +96,12 @@ func TestSyncArchitecture(t *testing.T) {
 		t.Errorf("champs divergents :\n frontmatter.md  : %v\n schema          : %v", sorted(fields), sorted(KnownFields))
 	}
 }
+
+func TestContainsJoin(t *testing.T) {
+	if !Contains(Types, "guide") || Contains(Types, "Guide") || Contains(nil, "") {
+		t.Error("Contains")
+	}
+	if got := Join([]string{"fr", "en"}); got != "`fr`, `en`" {
+		t.Errorf("Join = %q", got)
+	}
+}

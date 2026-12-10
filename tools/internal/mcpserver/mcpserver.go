@@ -19,7 +19,7 @@ import (
 )
 
 // Version du serveur annoncée aux clients.
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 // Pagination de `rechercher`.
 const (
@@ -30,7 +30,7 @@ const (
 
 // Query regroupe les filtres de recherche ; un filtre vide est ignoré.
 type Query struct {
-	Texte    string   `json:"texte,omitempty" jsonschema:"mots à chercher (sans casse ni accents) dans le titre, l'organisme, le chemin et le texte ; tous doivent être présents ; une expression entre guillemets est cherchée telle quelle, en mots entiers, pluriel en « s » toléré (ex. \"mot de passe\" trouve aussi « mots de passe » ; \"tls\" ne trouve pas starttls) ; résultats classés par pertinence"`
+	Texte    string   `json:"texte,omitempty" jsonschema:"mots à chercher (sans casse ni accents) dans le titre, l'organisme, le chemin et le texte ; tous doivent être présents, sauf les mots vides (de, la, les…) hors guillemets, ignorés et signalés dans ignores ; une expression entre guillemets est cherchée telle quelle, en mots entiers, pluriel en « s » toléré (ex. \"mot de passe\" trouve aussi « mots de passe » ; \"tls\" ne trouve pas starttls) ; résultats classés par pertinence"`
 	Domaines []string `json:"domaines,omitempty" jsonschema:"au moins un de ces domaines (ex. durcissement, detection, gouvernance, offensif)"`
 	Type     string   `json:"type,omitempty" jsonschema:"guide, referentiel, outil, depot ou statut"`
 	Source   string   `json:"source,omitempty" jsonschema:"officielle, communautaire ou commerciale"`
@@ -39,6 +39,8 @@ type Query struct {
 	DansTextes bool `json:"dans_textes,omitempty" jsonschema:"chercher aussi les mots dans les textes intégraux (PDF officiels et RFC convertis) ; renvoie les sections les plus pertinentes avec un extrait, à lire ensuite avec lire_texte"`
 	Limite     int  `json:"limite,omitempty" jsonschema:"nombre de résultats par page (défaut 20, maximum 50 ; 10 au plus avec dans_textes, pour les entrées comme pour les textes)"`
 	Decalage   int  `json:"decalage,omitempty" jsonschema:"nombre de résultats à sauter, pour lire la page suivante (valeur donnée par le champ suite)"`
+	// SansSynonymes désactive l'extension de la requête par synonymes.
+	SansSynonymes bool `json:"sans_synonymes,omitempty" jsonschema:"ne pas chercher les synonymes français-anglais (par défaut, « mot de passe » cherche aussi « password », « pare-feu » aussi « firewall »… ; les formes ajoutées sont listées dans synonymes)"`
 }
 
 // Summary est le résumé d'une entrée renvoyé par la recherche.
@@ -53,6 +55,17 @@ type Summary struct {
 	Langue    string   `json:"langue,omitempty"`
 	// TexteIntegral est le chemin du texte intégral, s'il existe.
 	TexteIntegral string `json:"texte_integral,omitempty"`
+	// Relations d'une RFC avec les autres (met à jour, remplace, et l'inverse
+	// calculé sur la base).
+	Relations *textes.RelationsRFC `json:"relations,omitempty"`
+}
+
+// relationsDe renvoie les relations de l'entrée, ou nil.
+func relationsDe(rels map[string]textes.RelationsRFC, chemin string) *textes.RelationsRFC {
+	if r, ok := rels[chemin]; ok && !r.Vide() {
+		return &r
+	}
+	return nil
 }
 
 // TexteResult regroupe les sections d'un texte intégral qui correspondent
@@ -73,6 +86,10 @@ type SearchResult struct {
 	// TotalTextes et Textes ne sont remplis qu'avec dans_textes et un texte à chercher.
 	TotalTextes int           `json:"total_textes,omitempty"`
 	Textes      []TexteResult `json:"textes,omitempty"`
+	// Ignores liste les mots vides retirés de la requête (hors guillemets).
+	Ignores []string `json:"ignores,omitempty"`
+	// Synonymes liste les formes ajoutées à la requête.
+	Synonymes []string `json:"synonymes,omitempty"`
 	// Tronque signale d'autres résultats ; Suite dit comment les obtenir.
 	Tronque bool   `json:"tronque,omitempty"`
 	Suite   string `json:"suite,omitempty"`
@@ -93,7 +110,8 @@ func Search(root string, q Query) (SearchResult, error) {
 	if err != nil {
 		return SearchResult{}, err
 	}
-	words := textes.Termes(q.Texte)
+	req := textes.Analyser(q.Texte, !q.SansSynonymes)
+	words := req.Termes
 	limite := q.Limite
 	if limite <= 0 {
 		limite = LimiteDefaut
@@ -138,13 +156,17 @@ func Search(root string, q Query) (SearchResult, error) {
 	}
 	sort.SliceStable(trouvees, func(i, j int) bool { return trouvees[i].score > trouvees[j].score })
 
-	res := SearchResult{Total: len(trouvees), Resultats: []Summary{}}
+	res := SearchResult{Total: len(trouvees), Resultats: []Summary{}, Ignores: req.Ignores, Synonymes: req.Synonymes}
+	rels, err := textes.Relations(root)
+	if err != nil {
+		return SearchResult{}, err
+	}
 	for _, n := range page(trouvees, decalage, limite) {
 		e := n.e
 		res.Resultats = append(res.Resultats, Summary{
 			Chemin: e.Chemin, Titre: e.Titre, Type: e.Type, Organisme: e.Organisme,
 			Lien: e.Lien, Domaines: e.Domaines, Source: e.Source, Langue: e.Langue,
-			TexteIntegral: e.TexteIntegral,
+			TexteIntegral: e.TexteIntegral, Relations: relationsDe(rels, e.Chemin),
 		})
 	}
 	suite := decalage+limite < res.Total
@@ -185,27 +207,43 @@ type PathInput struct {
 // ErrNotFound : le chemin ne désigne aucune entrée du dépôt.
 var ErrNotFound = errors.New("entrée introuvable : utiliser un chemin renvoyé par `rechercher`")
 
+// EntreeLue est la sortie de l'outil `lire_entree` : l'entrée complète et,
+// pour une RFC, ses relations avec les autres RFC.
+type EntreeLue struct {
+	index.Entry
+	Relations *textes.RelationsRFC `json:"relations,omitempty"`
+}
+
 // Read renvoie une entrée complète. Seuls les chemins listés par
 // repo.Entries sont acceptés (aucun accès hors des dossiers numérotés).
-func Read(root, chemin string) (index.Entry, error) {
+func Read(root, chemin string) (EntreeLue, error) {
 	chemin = strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(chemin)), "./")
 	entries, err := index.Load(root)
 	if err != nil {
-		return index.Entry{}, err
+		return EntreeLue{}, err
 	}
 	for _, e := range entries {
 		if e.Chemin == chemin {
-			return e, nil
+			out := EntreeLue{Entry: e}
+			if textes.NumeroRFC(chemin) > 0 {
+				rels, err := textes.Relations(root)
+				if err != nil {
+					return EntreeLue{}, err
+				}
+				out.Relations = relationsDe(rels, chemin)
+			}
+			return out, nil
 		}
 	}
-	return index.Entry{}, ErrNotFound
+	return EntreeLue{}, ErrNotFound
 }
 
 // TexteInput est l'entrée de l'outil `lire_texte`.
 type TexteInput struct {
 	Chemin   string `json:"chemin" jsonschema:"chemin du texte intégral (_textes/x.md) ou de son entrée (ex. 20-guides/recommandations-tls-anssi.md)"`
-	Section  string `json:"section,omitempty" jsonschema:"numéro ou titre d'une section du sommaire ; vide pour obtenir le sommaire"`
-	Sommaire bool   `json:"sommaire,omitempty" jsonschema:"avec section : renvoyer le sommaire des sous-sections de cette section au lieu de son contenu"`
+	Numero   int    `json:"numero,omitempty" jsonschema:"position de la section dans le sommaire (champ numero du sommaire ou de rechercher) ; exclusif avec section"`
+	Section  string `json:"section,omitempty" jsonschema:"titre, identifiant (ex. R12) ou numéro de chapitre de la section (ex. 4 pour « 4. Definitions », 3.1.1) ; exclusif avec numero ; ni l'un ni l'autre pour obtenir le sommaire"`
+	Sommaire bool   `json:"sommaire,omitempty" jsonschema:"avec numero ou section : renvoyer le sommaire des sous-sections de cette section au lieu de son contenu"`
 	Decalage int    `json:"decalage,omitempty" jsonschema:"suite d'un sommaire ou d'un contenu tronqué (valeur donnée par le champ suite)"`
 }
 
@@ -232,13 +270,9 @@ type TexteOutput struct {
 
 // ReadTexte renvoie le sommaire d'un texte intégral, ou une section.
 func ReadTexte(root string, in TexteInput) (TexteOutput, error) {
-	chemin := strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(in.Chemin)), "./")
-	if !strings.HasPrefix(chemin, textes.Dir+"/") {
-		p := textes.ForEntry(root, chemin)
-		if p == "" {
-			return TexteOutput{}, fmt.Errorf("aucun texte intégral pour %q : seules les entrées avec `texte_integral` en ont un", in.Chemin)
-		}
-		chemin = p
+	chemin, err := cheminTexte(root, in.Chemin)
+	if err != nil {
+		return TexteOutput{}, err
 	}
 	t, err := textes.Read(root, chemin)
 	if err != nil {
@@ -258,17 +292,29 @@ func ReadTexte(root string, in TexteInput) (TexteOutput, error) {
 			conseils = append(conseils, fmt.Sprintf("sommaire tronqué : relancer avec decalage: %d", som.Suivant))
 		}
 		if som.Condense {
-			conseils = append(conseils, "sommaire condensé : pour une section avec sous_sections, demander son sommaire avec section: <numéro> et sommaire: true")
+			conseils = append(conseils, "sommaire condensé : pour une section avec sous_sections, demander son sommaire avec numero: <n°> et sommaire: true")
 		}
 		if len(conseils) > 0 {
 			out.Suite = strings.Join(conseils, " ; ")
 		}
 	}
-	if strings.TrimSpace(in.Section) == "" {
+	parTitre := strings.TrimSpace(in.Section) != ""
+	switch {
+	case parTitre && in.Numero != 0:
+		return TexteOutput{}, errors.New("numero et section sont exclusifs : numero désigne une position dans le sommaire, section un titre ou un numéro de chapitre")
+	case !parTitre && in.Numero == 0:
 		sommaire(-1)
 		return out, nil
 	}
-	sec, contenu, err := t.Section(in.Section)
+	var (
+		sec     textes.Section
+		contenu string
+	)
+	if parTitre {
+		sec, contenu, err = t.Section(in.Section)
+	} else {
+		sec, contenu, err = t.SectionNumero(in.Numero)
+	}
 	if err != nil {
 		return TexteOutput{}, err
 	}
@@ -281,7 +327,76 @@ func ReadTexte(root string, in TexteInput) (TexteOutput, error) {
 	out.Contenu = page
 	if suivant > 0 {
 		out.Tronque = true
-		out.Suite = fmt.Sprintf("contenu tronqué : relancer avec decalage: %d, ou lire les sous-sections une à une (sommaire: true)", suivant)
+		out.Suite = fmt.Sprintf("contenu tronqué : relancer avec decalage: %d, ou lire les sous-sections une à une (numero: %d, sommaire: true)", suivant, sec.Numero)
+	}
+	return out, nil
+}
+
+// ExigencesPage est le nombre d'exigences renvoyées par page.
+const ExigencesPage = 100
+
+// ExigencesInput est l'entrée de l'outil `exigences`.
+type ExigencesInput struct {
+	Chemin   string `json:"chemin" jsonschema:"chemin du texte intégral d'une RFC (_textes/rfc-N.md) ou de son entrée (10-referentiels/rfc-N.md)"`
+	Niveau   string `json:"niveau,omitempty" jsonschema:"MUST, MUST NOT, SHOULD, SHOULD NOT, SHALL, SHALL NOT, REQUIRED, RECOMMENDED ou NOT RECOMMENDED ; exact (MUST ne renvoie pas MUST NOT)"`
+	Section  string `json:"section,omitempty" jsonschema:"numéro de section, sous-sections comprises (ex. 3.1 couvre 3.1.1, pas 3.10)"`
+	Texte    string `json:"texte,omitempty" jsonschema:"mots que la phrase doit contenir, comme dans rechercher (guillemets, synonymes)"`
+	Decalage int    `json:"decalage,omitempty" jsonschema:"suite d'une liste tronquée (valeur donnée par le champ suite)"`
+}
+
+// ExigencesOutput est la sortie de l'outil `exigences`.
+type ExigencesOutput struct {
+	Chemin    string            `json:"chemin"`
+	Entree    string            `json:"entree"`
+	Total     int               `json:"total"` // exigences qui passent le filtre
+	Exigences []textes.Exigence `json:"exigences"`
+	Synonymes []string          `json:"synonymes,omitempty"`
+	Tronque   bool              `json:"tronque,omitempty"`
+	Suite     string            `json:"suite,omitempty"`
+}
+
+// cheminTexte résout le chemin d'un texte intégral ou de son entrée.
+func cheminTexte(root, chemin string) (string, error) {
+	c := strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(chemin)), "./")
+	if strings.HasPrefix(c, textes.Dir+"/") {
+		return c, nil
+	}
+	if p := textes.ForEntry(root, c); p != "" {
+		return p, nil
+	}
+	return "", fmt.Errorf("aucun texte intégral pour %q : seules les entrées avec `texte_integral` en ont un", chemin)
+}
+
+// Exigences liste les exigences BCP 14 d'une RFC, filtrées.
+func Exigences(root string, in ExigencesInput) (ExigencesOutput, error) {
+	chemin, err := cheminTexte(root, in.Chemin)
+	if err != nil {
+		return ExigencesOutput{}, err
+	}
+	t, err := textes.Read(root, chemin)
+	if err != nil {
+		return ExigencesOutput{}, err
+	}
+	toutes := t.Exigences()
+	if toutes == nil {
+		return ExigencesOutput{}, fmt.Errorf("%s n'a pas d'annexe « %s » : seules les RFC qui citent BCP 14 en ont une", chemin, textes.TitreAnnexeExigences)
+	}
+	req := textes.Analyser(in.Texte, true)
+	f := textes.FiltreExigences{Niveau: in.Niveau, Section: in.Section, Termes: req.Termes}
+	var gardees []textes.Exigence
+	for _, e := range toutes {
+		if f.Garde(e) {
+			gardees = append(gardees, e)
+		}
+	}
+	decalage := max(in.Decalage, 0)
+	out := ExigencesOutput{Chemin: t.Chemin, Entree: t.Entree, Total: len(gardees), Exigences: page(gardees, decalage, ExigencesPage), Synonymes: req.Synonymes}
+	if out.Exigences == nil {
+		out.Exigences = []textes.Exigence{}
+	}
+	if decalage+ExigencesPage < len(gardees) {
+		out.Tronque = true
+		out.Suite = fmt.Sprintf("liste tronquée : relancer avec decalage: %d, ou filtrer (niveau, section, texte)", decalage+ExigencesPage)
 	}
 	return out, nil
 }
@@ -297,7 +412,8 @@ func New(root string) *mcp.Server {
 			"Les résultats sont classés par pertinence et paginés : si `tronque` est vrai, `suite` indique le `decalage` de la page suivante ; mieux vaut souvent affiner la recherche. " +
 			"Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion ; leur texte se termine par l'annexe " +
 			"« Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED (identifiants E1, E2…, avec sa section §N.N). " +
-			"Citer une exigence par sa RFC et sa section (ex. RFC 9325 §3.1.1). Avant de recommander un protocole ou un algorithme, chercher aussi les RFC qui le déprécient " +
+			"L'outil `exigences` filtre ces phrases par niveau, section ou mots. Citer une exigence par sa RFC et sa section (ex. RFC 9325 §3.1.1). Avant de citer une RFC, regarder ses `relations` (dans `rechercher` et `lire_entree`) : " +
+			"`mise_a_jour_par` et `remplacee_par` listent les RFC de la base qui la modifient. Avant de recommander un protocole ou un algorithme, chercher aussi les RFC qui le déprécient " +
 			"(ex. `rechercher` « deprecating » avec `dans_textes` : RFC 8996 pour TLS 1.0/1.1, RFC 9155 pour MD5/SHA-1 dans TLS 1.2).",
 	})
 	ferme := false // aucun accès réseau : seulement les fichiers du dépôt
@@ -308,7 +424,7 @@ func New(root string) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "rechercher",
 		Title:       "Rechercher dans CyberSource",
-		Description: "Cherche des entrées de la base par texte (sans casse ni accents ; \"expression exacte\" entre guillemets, en mots entiers), domaines, type, source ou langue. Résultats classés par pertinence (sources officielles favorisées) et paginés : `limite` (défaut 20), `decalage`, `tronque` et `suite`. Sans filtre, liste toutes les entrées. Avec `dans_textes`, cherche aussi dans les textes intégraux et renvoie leurs sections les plus pertinentes.",
+		Description: "Cherche des entrées de la base par texte (sans casse ni accents ; \"expression exacte\" entre guillemets, en mots entiers), domaines, type, source ou langue. Résultats classés par pertinence (sources officielles favorisées) et paginés : `limite` (défaut 20), `decalage`, `tronque` et `suite`. Sans filtre, liste toutes les entrées. Avec `dans_textes`, cherche aussi dans les textes intégraux et renvoie leurs sections les plus pertinentes. Les termes courants ont leurs synonymes français-anglais ajoutés (« mot de passe » ⇄ « password »), listés dans `synonymes` ; `sans_synonymes` les désactive.",
 		Annotations: ro("Rechercher dans CyberSource"),
 	}, func(_ context.Context, _ *mcp.CallToolRequest, q Query) (*mcp.CallToolResult, SearchResult, error) {
 		r, err := Search(root, q)
@@ -318,9 +434,9 @@ func New(root string) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "lire_entree",
 		Title:       "Lire une entrée",
-		Description: "Renvoie une entrée complète (frontmatter et texte) à partir de son chemin.",
+		Description: "Renvoie une entrée complète (frontmatter et texte) à partir de son chemin. Pour une RFC, `relations` liste les RFC qu'elle met à jour ou remplace (déclarées par la RFC) et celles de la base qui la mettent à jour ou la remplacent.",
 		Annotations: ro("Lire une entrée"),
-	}, func(_ context.Context, _ *mcp.CallToolRequest, in PathInput) (*mcp.CallToolResult, index.Entry, error) {
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in PathInput) (*mcp.CallToolResult, EntreeLue, error) {
 		e, err := Read(root, in.Chemin)
 		return nil, e, err
 	})
@@ -328,10 +444,20 @@ func New(root string) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "lire_texte",
 		Title:       "Lire un texte intégral",
-		Description: "Lit le texte intégral d'une entrée (PDF officiel ou RFC converti en Markdown). Sans `section`, renvoie le sommaire (numéro, niveau, titre, taille) ; avec `section` (numéro ou titre), renvoie cette section et ses sous-sections. Si plusieurs sections correspondent au titre, renvoie leur liste (numéro, titre, section parente) : redemander alors la bonne par son numéro. Un gros sommaire (plus de 150 sections) est condensé aux niveaux de titre les plus hauts, avec `sous_sections` : `section` + `sommaire: true` donne le sommaire d'une section. Un sommaire ou un contenu trop long est paginé : suivre `suite` (`decalage`).",
+		Description: "Lit le texte intégral d'une entrée (PDF officiel ou RFC converti en Markdown). Sans `numero` ni `section`, renvoie le sommaire (numero, niveau, titre, taille). Une section se demande soit par `numero`, sa position dans le sommaire, soit par `section` : titre, identifiant (R12) ou numéro de chapitre (`4` pour « 4. Definitions », `3.1.1`) ; elle est renvoyée avec ses sous-sections. Si plusieurs sections correspondent, renvoie leur liste (numero, titre, section parente) : redemander alors la bonne par `numero`. Un gros sommaire (plus de 150 sections) est condensé aux niveaux de titre les plus hauts, avec `sous_sections` : `numero` + `sommaire: true` donne le sommaire d'une section. Un sommaire ou un contenu trop long est paginé : suivre `suite` (`decalage`).",
 		Annotations: ro("Lire un texte intégral"),
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in TexteInput) (*mcp.CallToolResult, TexteOutput, error) {
 		out, err := ReadTexte(root, in)
+		return nil, out, err
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "exigences",
+		Title:       "Exigences BCP 14 d'une RFC",
+		Description: "Liste les exigences normatives d'une RFC (annexe « Exigences BCP 14 » : phrases MUST, SHOULD… mot pour mot), sous forme compacte {id, niveaux, section, phrase}. Filtres facultatifs : `niveau` (exact : MUST ne renvoie pas MUST NOT), `section` (sous-sections comprises), `texte` (mots de la phrase). Paginé par 100 (`decalage`, `suite`). Utile pour relire une implémentation : « tous les MUST NOT de la RFC 9325 », « les SHOULD qui parlent de cipher ». Citer ensuite l'exigence par sa RFC et sa section.",
+		Annotations: ro("Exigences BCP 14 d'une RFC"),
+	}, func(_ context.Context, _ *mcp.CallToolRequest, in ExigencesInput) (*mcp.CallToolResult, ExigencesOutput, error) {
+		out, err := Exigences(root, in)
 		return nil, out, err
 	})
 

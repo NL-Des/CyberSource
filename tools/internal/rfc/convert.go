@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"cybersource/tools/internal/textes"
 )
 
 // Result est le résultat d'une conversion.
@@ -1190,6 +1192,15 @@ func (c *converter) blocks(gs []group, base int) []string {
 	return out
 }
 
+// listeRFC écrit « RFC 5288, RFC 6066 ».
+func listeRFC(nums []int) string {
+	parts := make([]string, len(nums))
+	for i, n := range nums {
+		parts[i] = fmt.Sprintf("RFC %d", n)
+	}
+	return strings.Join(parts, ", ")
+}
+
 // Convert transforme le texte d'une RFC en Markdown.
 func Convert(src string, o ConvertOptions) Result {
 	lines := normalize(src)
@@ -1240,8 +1251,17 @@ func Convert(src string, o ConvertOptions) Result {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "---\nentree: 10-referentiels/rfc-%d.md\ntexte_source: https://www.rfc-editor.org/rfc/rfc%d.txt\nversion_document: %q\nconverti_le: %s\n---\n",
-		o.Meta.Numero, o.Meta.Numero, o.Meta.VersionDocument(), o.ConvertiLe)
+	fmt.Fprintf(&b, "---\nentree: 10-referentiels/rfc-%d.md\ntexte_source: https://www.rfc-editor.org/rfc/rfc%d.txt\nversion_document: %q\n",
+		o.Meta.Numero, o.Meta.Numero, o.Meta.VersionDocument())
+	for _, rel := range []struct {
+		champ string
+		nums  []int
+	}{{textes.FieldMetAJour, o.Meta.MetAJour}, {textes.FieldRemplace, o.Meta.Remplace}} {
+		if len(rel.nums) > 0 {
+			fmt.Fprintf(&b, "%s: [%s]\n", rel.champ, listeRFC(rel.nums))
+		}
+	}
+	fmt.Fprintf(&b, "converti_le: %s\n---\n", o.ConvertiLe)
 	b.WriteString(scrubPersonal(strings.TrimRight(strings.Join(body, "\n"), "\n")))
 	b.WriteString("\n")
 	n := 0

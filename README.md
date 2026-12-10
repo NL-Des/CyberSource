@@ -46,12 +46,14 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 Les conventions (frontmatter, tags, nommage, textes intégraux, outillage) sont découpées par tâche dans [_conventions/](_conventions/) ; [architecture.md](architecture.md) en donne l'index.
 
 ## Utiliser le serveur MCP avec Claude Code
-Le serveur MCP `cybersource` (commande `cyber mcp`) permet à Claude Code d'interroger la base pendant que vous travaillez. Il expose trois outils en lecture seule : `rechercher`, `lire_entree` et `lire_texte`. Claude Code lance le serveur lui-même et dialogue avec lui en JSON-RPC sur l'entrée et la sortie standard. Le serveur relit les fichiers à chaque appel : une entrée ajoutée ou modifiée est visible tout de suite, sans redémarrage.
+Le serveur MCP `cybersource` (commande `cyber mcp`) permet à Claude Code d'interroger la base pendant que vous travaillez. Il expose quatre outils en lecture seule : `rechercher`, `lire_entree`, `lire_texte` et `exigences`. Claude Code lance le serveur lui-même et dialogue avec lui en JSON-RPC sur l'entrée et la sortie standard. Le serveur relit les fichiers à chaque appel : une entrée ajoutée ou modifiée est visible tout de suite, sans redémarrage.
 
 Les réponses restent courtes pour ne pas saturer le contexte de l'IA :
 - `rechercher` classe les résultats par pertinence (score BM25 : un mot rare pèse plus qu'un mot courant, un mot du titre plus qu'un mot du corps, sources officielles favorisées) et les pagine (`limite`, 20 par défaut ; `decalage`). Si `tronque` est vrai, `suite` donne le décalage de la page suivante. Avec `dans_textes`, chaque texte intégral renvoie ses 3 sections les plus pertinentes, 10 textes par page.
-- `lire_texte` condense un sommaire de plus de 150 sections aux niveaux de titre les plus hauts, avec le nombre de `sous_sections` de chacun ; `section` + `sommaire: true` donne le sommaire d'une section. Un sommaire ou un contenu trop long (plus de 30 000 caractères) est paginé de la même façon.
-- La recherche ignore la casse et les accents (« coeur » trouve « cœur ») et sépare les identifiants collés (« rfc9325 » trouve « RFC 9325 »). Un mot seul est cherché comme fragment (« tls » trouve aussi « starttls »). Une expression entre guillemets (`"mot de passe"`, « mot de passe ») est cherchée telle quelle, en mots entiers, même coupée par un retour à la ligne  : `"tls"` ne trouve plus « starttls ». Le pluriel en « s » est toléré : `"mot de passe"` et `"mots de passe"` trouvent les deux formes (un mot de 4 caractères ou plus finissant par un seul « s » est ramené au singulier, « dns » et « process » restent entiers).
+- `lire_texte` renvoie le sommaire d'un texte intégral, puis une section, demandée soit par `numero` (sa position dans le sommaire), soit par `section` : titre, identifiant (`R12`) ou numéro de chapitre (`4` donne « 4. Definitions », `3.1.1` donne « 3.1.1. … »). Un sommaire de plus de 150 sections est condensé aux niveaux de titre les plus hauts, avec le nombre de `sous_sections` de chacun ; `numero` + `sommaire: true` donne le sommaire d'une section. Un sommaire ou un contenu trop long (plus de 30 000 caractères) est paginé de la même façon.
+- `exigences` liste les phrases normatives d'une RFC (MUST, SHOULD…), filtrées par `niveau` (exact : MUST ne renvoie pas MUST NOT), par `section` (sous-sections comprises) ou par mots : par exemple tous les MUST NOT de la RFC 9325, pour relire une implémentation.
+- La recherche ignore la casse et les accents (« coeur » trouve « cœur ») et sépare les identifiants collés (« rfc9325 » trouve « RFC 9325 »). Un mot seul est cherché comme fragment (« tls » trouve aussi « starttls »). Une expression entre guillemets (`"mot de passe"`, « mot de passe ») est cherchée telle quelle, en mots entiers, même coupée par un retour à la ligne  : `"tls"` ne trouve plus « starttls ». Le pluriel en « s » est toléré : `"mot de passe"` et `"mots de passe"` trouvent les deux formes (un mot de 4 caractères ou plus finissant par un seul « s » est ramené au singulier, « dns » et « process » restent entiers). Les mots vides hors guillemets (« de », « la », « les »…) sont ignorés et listés dans `ignores`. L'extrait de chaque section se place sur le passage qui réunit le plus de termes cherchés, et une liste de références n'est renvoyée que si le texte ne correspond nulle part ailleurs.
+- La recherche ajoute les synonymes français-anglais du [lexique](_conventions/lexique.md#3-termes-et-variantes) : « mot de passe » cherche aussi « password », « pare-feu » aussi « firewall ». Les formes ajoutées pèsent moitié moins que la forme écrite et sont listées dans `synonymes` ; `sans_synonymes: true` désactive l'extension.
 
 ```mermaid
 sequenceDiagram
@@ -63,7 +65,7 @@ sequenceDiagram
     C->>S: initialize
     S-->>C: nom, version, instructions
     C->>S: tools/list
-    S-->>C: rechercher, lire_entree, lire_texte
+    S-->>C: rechercher, lire_entree, lire_texte, exigences
     U->>C: « Que dit l'ANSSI sur TLS ? »
     C->>S: tools/call rechercher {texte: "tls"}
     S->>B: relit les entrées
@@ -75,7 +77,7 @@ sequenceDiagram
 ```
 
 ### Citer une RFC
-Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion par `cyber rfc`. Chaque texte se termine par l'annexe « Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED, numérotée `E1`, `E2`… avec sa section. Une exigence se cite par sa RFC et sa section, par exemple **RFC 9325 §3.1.1** (« Implementations MUST NOT negotiate SSL version 2. »). Avant de recommander un protocole ou un algorithme, on cherche aussi les RFC qui le déprécient (ex. RFC 8996 pour TLS 1.0/1.1, RFC 9155 pour MD5/SHA-1 dans TLS 1.2). Lecture des niveaux d'exigence : [_conventions/lexique.md](_conventions/lexique.md).
+Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion par `cyber rfc`. Chaque texte se termine par l'annexe « Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED, numérotée `E1`, `E2`… avec sa section. Une exigence se cite par sa RFC et sa section, par exemple **RFC 9325 §3.1.1** (« Implementations MUST NOT negotiate SSL version 2. »). L'outil `exigences` filtre ces phrases par niveau, section ou mots. Les `relations` d'une RFC (dans `rechercher` et `lire_entree`) donnent les RFC qu'elle met à jour ou remplace, déclarées dans son en-tête, et, calculées sur la base, celles qui la mettent à jour ou la remplacent (`mise_a_jour_par`, `remplacee_par`) : RFC 9325 → mise à jour par RFC 9852 et RFC 10015. Avant de recommander un protocole ou un algorithme, on cherche aussi les RFC qui le déprécient (ex. RFC 8996 pour TLS 1.0/1.1, RFC 9155 pour MD5/SHA-1 dans TLS 1.2). Lecture des niveaux d'exigence : [_conventions/lexique.md](_conventions/lexique.md).
 
 Prérequis : [Go](https://go.dev/dl/) installé. Pour la configuration depuis un autre projet, il faut aussi la commande `claude` (Claude Code en ligne de commande).
 
@@ -84,7 +86,7 @@ Rien à installer : le serveur est déjà déclaré dans [.mcp.json](.mcp.json),
 
 1. Ouvrez Claude Code à la racine du dépôt.
 2. À la première ouverture, Claude Code demande d'approuver le serveur `cybersource` : acceptez. Cette demande protège contre les `.mcp.json` inconnus.
-3. Vérifiez avec la commande `/mcp` : `cybersource` doit apparaître comme connecté, avec ses trois outils.
+3. Vérifiez avec la commande `/mcp` : `cybersource` doit apparaître comme connecté, avec ses quatre outils.
 4. Posez vos questions normalement. Claude appelle les outils de lui-même, et vous pouvez aussi le lui demander explicitement (« cherche dans cybersource… »).
 
 **En cas d'échec**, lancez le serveur à la main pour voir l'erreur, le plus souvent une erreur de compilation :
@@ -93,14 +95,15 @@ cd tools && go run ./cmd/cyber mcp
 ```
 Si rien ne s'affiche, le serveur fonctionne : il attend un client. Quittez avec `Ctrl+C`.
 
-**Optionnel : supprimer les demandes d'autorisation.** Par défaut, Claude Code demande votre accord à chaque appel d'outil. Comme les trois outils sont en lecture seule, vous pouvez les autoriser une fois pour toutes dans `.claude/settings.json` :
+**Optionnel : supprimer les demandes d'autorisation.** Par défaut, Claude Code demande votre accord à chaque appel d'outil. Comme les quatre outils sont en lecture seule, vous pouvez les autoriser une fois pour toutes dans `.claude/settings.json` :
 ```json
 {
   "permissions": {
     "allow": [
       "mcp__cybersource__rechercher",
       "mcp__cybersource__lire_entree",
-      "mcp__cybersource__lire_texte"
+      "mcp__cybersource__lire_texte",
+      "mcp__cybersource__exigences"
     ]
   }
 }

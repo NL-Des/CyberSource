@@ -92,9 +92,6 @@ func Run(root string, o Options, log io.Writer) error {
 		if len(targets) == 0 {
 			return errors.New("--sortie : donner explicitement les numéros des RFC")
 		}
-		if err := os.MkdirAll(outDir, 0o755); err != nil {
-			return err
-		}
 	} else {
 		if len(targets) == 0 {
 			for n := range entrees {
@@ -102,6 +99,9 @@ func Run(root string, o Options, log io.Writer) error {
 			}
 		}
 		sort.Ints(targets)
+	}
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return err
 	}
 
 	day := o.Now.In(lint.Paris).Format(time.DateOnly)
@@ -152,6 +152,61 @@ func Run(root string, o Options, log io.Writer) error {
 	}
 	if failed > 0 {
 		return fmt.Errorf("%d RFC non converties", failed)
+	}
+	return nil
+}
+
+// Statut relit rfc-index.txt (dossier source) et signale, pour chaque RFC de
+// la base : celles devenues obsolètes ou historiques (à remplacer par leur
+// successeur), et celles mises à jour par des RFC absentes de la base (pistes
+// d'ajout). Lecture seule. L'erreur renvoyée signale au moins une RFC qui
+// n'est plus en vigueur.
+func Statut(root, source string, log io.Writer) error {
+	if source == "" {
+		return errors.New("--source manquant : dossier qui contient rfc-index.txt")
+	}
+	data, err := os.ReadFile(filepath.Join(source, IndexFile))
+	if err != nil {
+		return fmt.Errorf("%s illisible : %w", IndexFile, err)
+	}
+	index := ParseIndex(string(data))
+	entrees, err := Entrees(root)
+	if err != nil {
+		return err
+	}
+	nums := make([]int, 0, len(entrees))
+	for n := range entrees {
+		nums = append(nums, n)
+	}
+	sort.Ints(nums)
+	perimees, absentes, pistes := 0, 0, 0
+	for _, n := range nums {
+		name := fmt.Sprintf("rfc-%d", n)
+		meta, ok := index[n]
+		if !ok {
+			fmt.Fprintf(log, "%s : absente de %s (index plus ancien que la RFC ?)\n", name, IndexFile)
+			absentes++
+			continue
+		}
+		if r := meta.Refus(); r != "" {
+			fmt.Fprintf(log, "%s : n'est plus en vigueur (%s) : la remplacer par son successeur\n", name, r)
+			perimees++
+		}
+		var hors []string
+		for _, m := range meta.MiseAJourPar {
+			// Une RFC qui met à jour mais n'est plus en vigueur n'est pas une piste.
+			if !entrees[m] && index[m].Refus() == "" {
+				hors = append(hors, fmt.Sprintf("RFC %d", m))
+			}
+		}
+		if len(hors) > 0 {
+			fmt.Fprintf(log, "%s : mise à jour par %s, absente(s) de la base\n", name, strings.Join(hors, ", "))
+			pistes++
+		}
+	}
+	fmt.Fprintf(log, "%d RFC dans la base : %d plus en vigueur, %d absentes de l'index, %d mises à jour par des RFC hors de la base\n", len(nums), perimees, absentes, pistes)
+	if perimees > 0 {
+		return fmt.Errorf("%d RFC ne sont plus en vigueur", perimees)
 	}
 	return nil
 }

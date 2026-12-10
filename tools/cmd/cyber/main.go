@@ -151,15 +151,34 @@ func runRFC(args []string, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "Utilisation : cyber rfc --source <dossier RFC> [--force] [--sortie <dossier>] [N…]")
+		fmt.Fprintln(stderr, "            cyber rfc --statut --source <dossier RFC>")
 		fmt.Fprintln(stderr, "Convertit <source>/rfcN.txt en _textes/rfc-N.md pour chaque entrée 10-referentiels/rfc-N.md (organisme IETF) sans texte.")
+		fmt.Fprintln(stderr, "Avec --statut, ne convertit rien : relit <source>/rfc-index.txt et liste les RFC de la base devenues obsolètes ou historiques, et celles mises à jour par des RFC absentes de la base.")
 		fs.PrintDefaults()
 	}
 	root := fs.String("root", "", rootHelp)
 	source := fs.String("source", "", "dossier qui contient les rfcN.txt et, s'il existe, rfc-index.txt (refus des RFC obsolètes ou historiques)")
 	force := fs.Bool("force", false, "reconvertir les textes existants et accepter les RFC obsolètes ou historiques")
 	sortie := fs.String("sortie", "", "écrire dans ce dossier au lieu de _textes/ (aperçu ; numéros obligatoires, entrée non exigée)")
+	statut := fs.Bool("statut", false, "vérifier le statut des RFC de la base d'après <source>/rfc-index.txt, sans rien convertir")
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	if *statut {
+		if *force || *sortie != "" || fs.NArg() > 0 {
+			fmt.Fprintln(stderr, "--statut ne se combine ni avec --force, ni avec --sortie, ni avec des numéros")
+			return 2
+		}
+		dir, err := resolveRoot(*root)
+		if err != nil {
+			fmt.Fprintln(stderr, "erreur :", err)
+			return 1
+		}
+		if err := rfc.Statut(dir, *source, stderr); err != nil {
+			fmt.Fprintln(stderr, "erreur :", err)
+			return 1
+		}
+		return 0
 	}
 	var nums []int
 	for _, a := range fs.Args() {

@@ -157,3 +157,49 @@ func TestCheckTextes(t *testing.T) {
 		t.Errorf("résumé sans les textes :\n%s", buf.String())
 	}
 }
+
+// TestSectionGeante : une section de plus de SeuilGeant caractères hors code
+// est signalée ; le même volume en bloc de code ne l'est pas.
+func TestSectionGeante(t *testing.T) {
+	fm := "---\nentree: 20-guides/x.md\npdf: https://exemple.fr/x.pdf\nconverti_le: 2026-11-01\n---\n"
+	entries := map[string]bool{"20-guides/x.md": true}
+	prose := strings.Repeat("Une phrase de texte courant.\n", 2000)
+	got := CheckTexte("_textes/x.md", fm+"## 1. Court\n\nTexte.\n\n## 2. Long\n\n"+prose, entries, now)
+	if len(got) != 1 || got[0].Severity != Warning || !strings.Contains(got[0].Message, "n° 2 « 2. Long »") {
+		t.Errorf("section géante non signalée : %v", got)
+	}
+	code := "## Vecteurs\n\n```\n" + prose + "```\n"
+	if got := CheckTexte("_textes/x.md", fm+code, entries, now); len(got) != 0 {
+		t.Errorf("bloc de code signalé à tort : %v", got)
+	}
+}
+
+func TestRelationsRFC(t *testing.T) {
+	entries := map[string]bool{"10-referentiels/rfc-1.md": true}
+	fm := func(champs string) string {
+		return "---\nentree: 10-referentiels/rfc-1.md\ntexte_source: https://www.rfc-editor.org/rfc/rfc1.txt\n" + champs + "converti_le: 2026-11-01\n---\n## Abstract\n"
+	}
+	if got := CheckTexte("_textes/rfc-1.md", fm("met_a_jour: [RFC 5288, RFC 6066]\nremplace: [RFC 7525]\n"), entries, now); len(got) != 0 {
+		t.Errorf("relations valides signalées : %v", got)
+	}
+	for _, champs := range []string{"met_a_jour: RFC 5288\n", "remplace: [7525]\n", "remplace: []\n"} {
+		if got := CheckTexte("_textes/rfc-1.md", fm(champs), entries, now); len(got) != 1 || got[0].Severity != Error {
+			t.Errorf("%q : %v", champs, got)
+		}
+	}
+}
+
+// TestVerifieLeAncien : une vérification de plus de MoisReverification mois
+// est signalée par un avertissement, pas une erreur.
+func TestVerifieLeAncien(t *testing.T) {
+	entree := func(date string) string {
+		return "---\ntitre: T\ntype: guide\nlien: https://exemple.fr\ndomaines: [hygiene]\nlangue: fr\nsource: officielle\nverifie_le: " + date + "\n---\nCorps.\n"
+	}
+	if got := CheckFile("20-guides/x.md", entree("2025-11-10"), now); len(got) != 0 {
+		t.Errorf("12 mois pile : %v", got)
+	}
+	got := CheckFile("20-guides/x.md", entree("2025-11-09"), now)
+	if len(got) != 1 || got[0].Severity != Warning || !strings.Contains(got[0].Message, "plus de 12 mois") {
+		t.Errorf("plus de 12 mois : %v", got)
+	}
+}

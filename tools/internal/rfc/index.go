@@ -14,6 +14,13 @@ type Meta struct {
 	Serie       string // ex. BCP 195, STD 13 ; vide sinon
 	Date        string // AAAA-MM
 	ObsoletePar string // ex. RFC9846 ; vide si en vigueur
+	// Relations déclarées par la RFC elle-même, figées à sa publication :
+	// elles sont écrites dans le texte intégral (met_a_jour, remplace).
+	MetAJour []int // « Updates »
+	Remplace []int // « Obsoletes »
+	// MiseAJourPar (« Updated by ») évolue avec les publications : il sert
+	// seulement à `cyber rfc --statut`, jamais stocké.
+	MiseAJourPar []int
 }
 
 // Historique indique si la RFC a le statut HISTORIC.
@@ -68,6 +75,10 @@ var (
 	idxStatusRe = regexp.MustCompile(`\(Status: ([A-Z ]+)\)`)
 	idxAlsoRe   = regexp.MustCompile(`\(Also (BCP|STD)0*(\d+)`)
 	idxObsRe    = regexp.MustCompile(`\(Obsoleted by ([^)]*)\)`)
+	idxUpdRe    = regexp.MustCompile(`\(Updates ([^)]*)\)`)
+	idxRempRe   = regexp.MustCompile(`\(Obsoletes ([^)]*)\)`)
+	idxUpdByRe  = regexp.MustCompile(`\(Updated by ([^)]*)\)`)
+	idxNumRe    = regexp.MustCompile(`RFC\s*0*(\d+)`)
 	monthYearRe = regexp.MustCompile(`\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})\b`)
 )
 
@@ -82,6 +93,27 @@ func monthYear(s string) string {
 		return ""
 	}
 	return fmt.Sprintf("%s-%02d", m[2], months[m[1]])
+}
+
+// numeros renvoie les numéros de RFC cités dans s (« RFC5288, RFC6066 »),
+// sans les autres documents (BCP, STD, FYI).
+func numeros(s string, re *regexp.Regexp) []int {
+	var out []int
+	for _, m := range re.FindAllStringSubmatch(s, -1) {
+		if n, err := strconv.Atoi(m[1]); err == nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// relation renvoie les numéros de la relation re (ex. « (Updates …) ») du
+// bloc d'index text.
+func relation(text string, re *regexp.Regexp) []int {
+	if s := re.FindStringSubmatch(text); s != nil {
+		return numeros(s[1], idxNumRe)
+	}
+	return nil
 }
 
 // ParseIndex analyse rfc-index.txt : une entrée par bloc qui commence par
@@ -108,6 +140,9 @@ func ParseIndex(content string) map[int]Meta {
 		if s := idxObsRe.FindStringSubmatch(text); s != nil {
 			meta.ObsoletePar = strings.ReplaceAll(strings.TrimSpace(s[1]), " ", "")
 		}
+		meta.MetAJour = relation(text, idxUpdRe)
+		meta.Remplace = relation(text, idxRempRe)
+		meta.MiseAJourPar = relation(text, idxUpdByRe)
 		out[n] = meta
 	}
 	var block []string
@@ -133,6 +168,11 @@ func ParseIndex(content string) map[int]Meta {
 var (
 	hdrCategoryRe = regexp.MustCompile(`^Category: (\S+(?: \S+)*?)(?:\s{2,}|$)`)
 	hdrSerieRe    = regexp.MustCompile(`^(BCP|STD): (\d+)`)
+	// « Updates: 5288, 6066 » et « Obsoletes: 7525 » dans la colonne de
+	// gauche de l'en-tête (la colonne de droite porte les auteurs).
+	hdrUpdRe  = regexp.MustCompile(`^Updates: (?:RFCs? )?([\d, ]+?)(?:\s{2,}|\(|$)`)
+	hdrRempRe = regexp.MustCompile(`^Obsoletes: (?:RFCs? )?([\d, ]+?)(?:\s{2,}|\(|$)`)
+	hdrNumRe  = regexp.MustCompile(`(\d+)`)
 )
 
 // metaFromHeader lit la catégorie, la série et la date dans le bloc
@@ -160,6 +200,12 @@ func metaFromHeader(n int, src string) Meta {
 		}
 		if d := monthYear(l); d != "" {
 			m.Date = d
+		}
+		if s := hdrUpdRe.FindStringSubmatch(l); s != nil {
+			m.MetAJour = numeros(s[1], hdrNumRe)
+		}
+		if s := hdrRempRe.FindStringSubmatch(l); s != nil {
+			m.Remplace = numeros(s[1], hdrNumRe)
 		}
 	}
 	return m

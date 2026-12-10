@@ -49,17 +49,34 @@ La recherche du MCP ignore la casse et les accents : `événement` et `évèneme
 
 ## 3. Termes et variantes
 
+Les textes emploient plusieurs formes pour une même notion, en français et en anglais. Le serveur MCP s'appuie sur ce tableau : `rechercher` cherche aussi les variantes d'un terme de la colonne « Terme » ou « Variantes » (« mot de passe » trouve « password »), les liste dans `synonymes` et leur donne un poids moindre que la forme écrite ; `sans_synonymes` désactive l'extension. La table du code (`tools/internal/textes/synonymes.go`) ne contient que des formes présentes ici : `go test` le vérifie. Pour ajouter un synonyme, l'écrire d'abord dans ce tableau, puis dans la table du code.
+
 | Terme | Sens | Variantes dans les textes | Lecture |
 |---|---|---|---|
-| SI | système d'information | `système d'information` | Les deux formes coexistent : chercher les deux. |
-| authentification multifacteur | au moins deux facteurs de catégories différentes | `MFA`, `multi-facteur(s)` (administration sécurisée) | Le trait d'union empêche la correspondance : chercher aussi `multi-facteur`. |
-| journalisation, journaux | enregistrement des événements | `logs` (surtout NIST, GNU/Linux) | `log` est l'usage anglais ; l'ANSSI écrit « journaux ». |
+| SI | système d'information | `système d'information` | Les deux formes coexistent : chercher les deux. « SI » n'est pas étendu (trop court). |
+| mot de passe | secret mémorisé | `password`, `passphrase` (RFC, NIST) | — |
+| authentification | vérification d'une identité revendiquée | `authentication` | — |
+| authentification multifacteur | au moins deux facteurs de catégories différentes | `MFA`, `multi-facteur(s)`, `authentification multi-facteur` (administration sécurisée), `multi-factor authentication`, `multifactor authentication` | Le trait d'union empêchait la correspondance : les deux graphies sont désormais cherchées ensemble. |
+| journalisation, journaux | enregistrement des événements | `logs`, `logging` (surtout NIST, GNU/Linux, RFC) | `log` est l'usage anglais ; l'ANSSI écrit « journaux ». `log` seul n'est pas étendu (fragment trop fréquent). |
 | pare-feu | équipement de filtrage réseau | `firewall` | — |
 | DMZ | zone démilitarisée : zone exposée, cloisonnée du SI interne | `zone démilitarisée` | — |
-| messagerie, courriel | e-mail | `courriel`, `e-mail` | — |
-| chiffrement | transformation cryptographique réversible avec une clé | `cryptage` (CNIL, mécanismes cryptographiques) | Même notion ; « cryptage » est un terme impropre. |
+| messagerie, courriel | e-mail | `courriel`, `messagerie électronique`, `e-mail`, `email` | — |
+| chiffrement | transformation cryptographique réversible avec une clé | `cryptage` (CNIL, mécanismes cryptographiques), `encryption` | Même notion ; « cryptage » est un terme impropre. |
+| déchiffrement | opération inverse du chiffrement, avec la clé | `decryption` | — |
+| certificat | lien signé entre une clé publique et une identité | `certificate` | — |
+| signature numérique | preuve cryptographique d'origine et d'intégrité | `signature électronique` (sens juridique, plus large), `digital signature` | — |
+| clé publique, clé privée | les deux moitiés d'une paire de clés asymétriques | `public key`, `private key` | — |
+| fonction de hachage | empreinte de taille fixe, à sens unique | `hash function` | — |
+| jeton d'accès | droit d'accès délégué (OAuth) | `access token` | — |
+| vulnérabilité | faiblesse exploitable | `vulnerability` | — |
+| gestion des correctifs | application suivie des mises à jour de sécurité | `patch management` | « patch » seul n'est pas étendu (méthode HTTP PATCH). |
 | cloisonnement | séparation logique ou physique de zones | `segmentation` | Quasi-synonymes ; l'ANSSI emploie surtout « cloisonnement ». |
 | durcissement | réduction de la surface d'attaque par la configuration | `hardening` | — |
-| authentifiant, secret d'authentification | élément qui prouve l'identité (mot de passe, clé…) | `authentifiant`, `secret d'authentification` (AD) | Ne pas confondre avec `authenticator` (NIST), qui désigne le moyen d'authentification. |
-| réponse aux incidents | traitement d'un incident de sécurité | `incident response` (NIST) | Les textes NIST restent en anglais. |
+| authentifiant, secret d'authentification | élément qui prouve l'identité (mot de passe, clé…) | `authentifiant`, `secret d'authentification` (AD) | Ne pas confondre avec `authenticator` (NIST), qui désigne le moyen d'authentification. Non étendu. |
+| réponse aux incidents | traitement d'un incident de sécurité | `réponse à incident`, `incident response` (NIST) | Les textes NIST restent en anglais. |
+| déni de service | saturation d'un service pour le rendre indisponible | `denial of service` | — |
+| hameçonnage | leurre pour obtenir des secrets ou une action | `phishing` | — |
+| rançongiciel | logiciel qui chiffre les données contre rançon | `ransomware` | — |
+| logiciel malveillant | programme conçu pour nuire | `maliciel`, `malware` | — |
+| renseignement en sources ouvertes | collecte d'informations publiques | `OSINT` | — |
 | SIEM, SOC | outil de corrélation des journaux ; centre opérationnel de sécurité | — | Termes anglais conservés partout. |

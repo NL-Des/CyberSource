@@ -51,7 +51,9 @@ Exemple de référence : [_textes/politique-filtrage-pare-feu-anssi.md](../_text
 Les RFC de l'IETF retenues pour la conception et la relecture de code sécurisé ont une entrée `10-referentiels/rfc-N.md` (`type: referentiel`, `organisme: IETF`, `langue: en`, `lien: https://www.rfc-editor.org/rfc/rfcN`) et un texte `_textes/rfc-N.md`. Le titre de l'entrée reprend le titre officiel, suivi de la série quand elle existe : `"RFC 9325 — Recommendations for Secure Use of … (BCP 195)"`.
 
 ### Seules les RFC en vigueur
-On n'intègre que des RFC **en vigueur à la date de conversion** : ni « Obsoleted by », ni Historic. La vérification se fait avec `rfc-index.txt` (index officiel du RFC Editor, non versionné). Aucun statut n'est stocké (pas de champ « obsolète » ni « remplacée par ») : il deviendrait faux. Une RFC remplacée plus tard est remplacée dans la base par son successeur. Les RFC de **dépréciation** (ex. 8996 pour TLS 1.0/1.1, 9155 pour MD5/SHA-1 dans TLS 1.2) font partie du corpus : l'information « déprécié » se trouve donc par la recherche.
+On n'intègre que des RFC **en vigueur à la date de conversion** : ni « Obsoleted by », ni Historic. La vérification se fait avec `rfc-index.txt` (index officiel du RFC Editor, non versionné). Aucun statut n'est stocké (pas de champ « obsolète », « remplacée par » ni « mise à jour par ») : il deviendrait faux. Une RFC remplacée plus tard est remplacée dans la base par son successeur ; `cyber rfc --statut --source <dossier>` relit un `rfc-index.txt` récent et liste les RFC de la base qui ne sont plus en vigueur, ainsi que celles mises à jour par des RFC absentes de la base (pistes d'ajout).
+
+Seules les relations **figées**, déclarées par la RFC elle-même dans son en-tête, sont stockées dans le texte : `met_a_jour` (« Updates ») et `remplace` (« Obsoletes »). Elles ne changent jamais. Le serveur MCP en déduit l'inverse à chaque appel, parmi les RFC de la base : `mise_a_jour_par` et `remplacee_par` (RFC 9325 → mise à jour par RFC 9852 et RFC 10015, qui la citent dans leur `met_a_jour`). Les RFC de **dépréciation** (ex. 8996 pour TLS 1.0/1.1, 9155 pour MD5/SHA-1 dans TLS 1.2) font partie du corpus : l'information « déprécié » se trouve donc par la recherche.
 
 ### Conversion par `cyber rfc`
 La conversion n'est **pas** faite par l'IA mais par la commande `cyber rfc` (détails : [outillage.md](outillage.md)), à partir des fichiers officiels `rfcN.txt` :
@@ -72,9 +74,13 @@ Frontmatter produit :
 entree: 10-referentiels/rfc-9325.md
 texte_source: https://www.rfc-editor.org/rfc/rfc9325.txt
 version_document: "BCP 195 (2022-11), RFC 9325"
-converti_le: 2026-11-19
+met_a_jour: [RFC 5288, RFC 6066]
+remplace: [RFC 7525]
+converti_le: 2026-12-10
 ---
 ```
+
+`met_a_jour` et `remplace` ne sont écrits que s'ils sont non vides ; ils viennent de `rfc-index.txt` (« Updates », « Obsoletes ») ou, à défaut, des lignes `Updates:` et `Obsoletes:` de l'en-tête. `cyber lint` vérifie leur forme (liste de `RFC N`).
 
 `version_document` a la forme `"<catégorie> (<AAAA-MM>), RFC N"`. La catégorie est la série (`BCP 195`, `STD 13`) ou, à défaut, le statut de l'index (`Proposed Standard`, `Draft Standard`, `Informational`…).
 
@@ -105,7 +111,17 @@ Si la RFC cite BCP 14 (RFC 2119 ou RFC 8174), le texte se termine par une annexe
 - Les identifiants `E1`, `E2`… sont séquentiels et uniques **dans leur texte** seulement. Lecture et citation : [lexique.md](lexique.md).
 
 ### Contrôle
-`cyber lint` doit passer sans erreur, et `lire_texte` doit renvoyer un sommaire conforme à la Table of Contents de la RFC. Pour une reconversion, comparer le nombre de phrases normatives du texte source et de l'annexe, et vérifier qu'aucune ligne `[Page n]` ne subsiste.
+`cyber lint` doit passer sans erreur ni avertissement, et `lire_texte` doit renvoyer un sommaire conforme à la Table of Contents de la RFC. `cyber lint` avertit quand le texte propre d'une section dépasse 50 000 caractères hors blocs de code : des titres ont probablement été avalés (le code et les vecteurs de test ne comptent pas). Pour une reconversion, comparer le nombre de phrases normatives du texte source et de l'annexe, et vérifier qu'aucune ligne `[Page n]` ne subsiste.
 
 ## Lecture par le MCP
-`lire_texte` sans `section` renvoie le sommaire (numéro, niveau, titre, taille). Avec `section` (numéro ou titre), il renvoie cette section et ses sous-sections. Un titre est cherché en quatre passes : titre exact, puis identifiant exact (partie avant « — », ex. `R1` ne renvoie pas `R10`, `Fiche 2` ne renvoie pas `Fiche 20`), puis numéro de section en tête du titre (`3.1` renvoie « 3.1. Title », pas « 3.1.1. Title »), puis correspondance partielle. Si une passe trouve plusieurs sections (titre répété comme « Pour aller plus loin » dans chaque fiche CNIL, ou identifiant répété dans le PDF comme `PR.DS-11.N1`), aucune n'est choisie : `lire_texte` liste les candidates avec leur numéro et leur section parente, et on redemande la bonne par son numéro. Les titres en double restent donc fidèles au PDF. Un sommaire de plus de 150 sections est condensé aux niveaux de titre les plus hauts, chacun avec son nombre de `sous_sections` ; `section` + `sommaire: true` renvoie le sommaire d'une section, paginé par 150 si besoin (glossaire plat de la RFC 4949). Un contenu de plus de 30 000 caractères est paginé (`decalage`, `tronque`, `suite`). `rechercher` avec `dans_textes: true` renvoie, pour chaque texte, ses 3 sections les plus pertinentes qui contiennent tous les mots, avec un extrait et le nombre total de sections trouvées ; les listes de références comptent peu, et la reprise d'une section dans l'annexe d'exigences (« §3.1.1 ») n'est pas renvoyée en plus de la section elle-même. La recherche ignore la casse et les accents. Un mot seul est cherché comme fragment ; une expression entre guillemets (`"mot de passe"`) est cherchée telle quelle, en mots entiers, même coupée par un retour à la ligne, en tolérant le pluriel en « s » de chaque mot (`"mot de passe"` trouve aussi « mots de passe », et inversement).
+`lire_texte` sans `numero` ni `section` renvoie le sommaire (numero, niveau, titre, taille). Une section se demande de deux façons, exclusives :
+- `numero` : sa position dans le sommaire (champ `numero` du sommaire et des résultats de `rechercher`) ;
+- `section` : son titre, son identifiant ou son numéro de chapitre, cherché en quatre passes : titre exact, puis identifiant exact (partie avant « — », ex. `R1` ne renvoie pas `R10`, `Fiche 2` ne renvoie pas `Fiche 20`), puis numéro de chapitre en tête du titre (`4` renvoie « 4. Definitions », `3.1` renvoie « 3.1. Title », pas « 3.1.1. Title »), puis correspondance partielle.
+
+La section est renvoyée avec ses sous-sections. Si une passe trouve plusieurs sections (titre répété comme « Pour aller plus loin » dans chaque fiche CNIL, ou identifiant répété dans le PDF comme `PR.DS-11.N1`), aucune n'est choisie : `lire_texte` liste les candidates avec leur numero et leur section parente, et on redemande la bonne avec `numero`. Les titres en double restent donc fidèles au PDF. Un sommaire de plus de 150 sections est condensé aux niveaux de titre les plus hauts, chacun avec son nombre de `sous_sections` ; `numero` + `sommaire: true` renvoie le sommaire d'une section, paginé par 150 si besoin (glossaire plat de la RFC 4949). Un contenu de plus de 30 000 caractères est paginé (`decalage`, `tronque`, `suite`).
+
+Le découpage en sections ignore les titres placés dans un bloc de code, y compris un bloc ouvert en tête d'un élément de liste (`2. ```` : du CommonMark valide, produit par `cyber rfc` quand une définition commence par du texte préformaté).
+
+`rechercher` avec `dans_textes: true` renvoie, pour chaque texte, ses 3 sections les plus pertinentes qui contiennent tous les mots, avec un extrait placé sur le passage qui réunit le plus de termes cherchés, et le nombre total de sections trouvées. Une liste de références n'est renvoyée que si le texte ne correspond nulle part ailleurs (son score reste alors pénalisé), et la reprise d'une section dans l'annexe d'exigences (« §3.1.1 ») n'est pas renvoyée en plus de la section elle-même. La recherche ignore la casse et les accents. Un mot seul est cherché comme fragment ; les mots vides hors guillemets (« de », « la »…) sont ignorés et listés dans `ignores`. Une expression entre guillemets (`"mot de passe"`) est cherchée telle quelle, en mots entiers, même coupée par un retour à la ligne, en tolérant le pluriel en « s » de chaque mot (`"mot de passe"` trouve aussi « mots de passe », et inversement). Les termes de la section 3 de [lexique.md](lexique.md#3-termes-et-variantes) sont étendus à leurs variantes (« mot de passe » cherche aussi « password »), avec un poids moindre, et listés dans `synonymes` ; `sans_synonymes` désactive l'extension.
+
+`exigences` lit l'annexe « Exigences BCP 14 » d'une RFC et renvoie ses phrases sous forme compacte (`id`, `niveaux`, `section`, `phrase`), filtrées par `niveau` (exact), par `section` (sous-sections comprises : `3.1` couvre `3.1.1`, pas `3.10`) et par `texte` (mêmes règles que `rechercher`), paginées par 100.

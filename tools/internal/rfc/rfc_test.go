@@ -2,6 +2,7 @@ package rfc
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -73,7 +74,7 @@ func TestConvert9325(t *testing.T) {
 
 	contains(t, md,
 		"---\nentree: 10-referentiels/rfc-9325.md\ntexte_source: https://www.rfc-editor.org/rfc/rfc9325.txt\n"+
-			"version_document: \"BCP 195 (2022-11), RFC 9325\"\nconverti_le: 2026-11-19\n---\n## Abstract\n",
+			"version_document: \"BCP 195 (2022-11), RFC 9325\"\nmet_a_jour: [RFC 5288, RFC 6066]\nremplace: [RFC 7525]\nconverti_le: 2026-11-19\n---\n## Abstract\n",
 		// Listes et paragraphe de continuation.
 		"- Implementations MUST NOT negotiate SSL version 2.\n\n  Rationale: Today, SSLv2 is considered insecure [RFC6176].",
 		// Recollage sans espace après « / » et « - » en fin de ligne.
@@ -169,7 +170,7 @@ func TestConvert5280(t *testing.T) {
 func TestConvert1035(t *testing.T) {
 	md := convertFixture(t, 1035, nil)
 	contains(t, md,
-		"version_document: \"STD 13 (1987-11), RFC 1035\"\nconverti_le: 2026-11-19\n---\n## 1. STATUS OF THIS MEMO\n",
+		"version_document: \"STD 13 (1987-11), RFC 1035\"\nremplace: [RFC 882, RFC 883, RFC 973]\nconverti_le: 2026-11-19\n---\n## 1. STATUS OF THIS MEMO\n",
 		"### 2.2. Common configurations", "#### 3.2.2. TYPE values", "## 9. REFERENCES and BIBLIOGRAPHY",
 		"obtains a new copy of updated zones from master files stored locally",
 		"```\n             Local Host                        |  Foreign\n",
@@ -807,5 +808,28 @@ func TestReferencesSerie(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("références : %q absent de\n%s", want, got)
 		}
+	}
+}
+
+// TestRelations : « Updates », « Obsoletes » et « Updated by », lus dans
+// rfc-index.txt ou, à défaut, dans l'en-tête.
+func TestRelations(t *testing.T) {
+	data, err := os.ReadFile("testdata/rfc-index.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := ParseIndex(string(data))[9325]
+	if fmt.Sprint(m.MetAJour, m.Remplace, m.MiseAJourPar) != "[5288 6066] [7525] [9852 10015]" {
+		t.Errorf("index 9325 : %v %v %v", m.MetAJour, m.Remplace, m.MiseAJourPar)
+	}
+	if m := ParseIndex(string(data))[1035]; fmt.Sprint(m.Remplace) != "[882 883 973]" || len(m.MiseAJourPar) < 20 {
+		t.Errorf("index 1035 : %v, %d mises à jour", m.Remplace, len(m.MiseAJourPar))
+	}
+	h := metaFromHeader(9325, "Request for Comments: 9325                                        Intuit\nObsoletes: 7525                                              Independent\nUpdates: 5288, 6066                                           T. Fossati\n")
+	if fmt.Sprint(h.MetAJour, h.Remplace, h.MiseAJourPar) != "[5288 6066] [7525] []" {
+		t.Errorf("en-tête 9325 : %v %v %v", h.MetAJour, h.Remplace, h.MiseAJourPar)
+	}
+	if h := metaFromHeader(1035, "Obsoletes: RFCs 882, 883, 973\n"); fmt.Sprint(h.Remplace) != "[882 883 973]" {
+		t.Errorf("en-tête 1035 : %v", h.Remplace)
 	}
 }

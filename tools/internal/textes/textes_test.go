@@ -40,8 +40,8 @@ func TestSommaire(t *testing.T) {
 func TestSection(t *testing.T) {
 	tx := load(t)
 
-	// Par numéro : le chapitre 1 contient ses sous-sections, pas le chapitre 2.
-	_, txt, err := tx.Section("2")
+	// Par position : le chapitre 1 contient ses sous-sections, pas le chapitre 2.
+	_, txt, err := tx.SectionNumero(2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,10 +55,21 @@ func TestSection(t *testing.T) {
 		t.Errorf("section par titre : %+v, %q, %v", s, txt, err)
 	}
 
-	for _, ref := range []string{"0", "99", "inexistant"} {
+	for _, ref := range []string{"99", "inexistant"} {
 		if _, _, err := tx.Section(ref); err == nil {
 			t.Errorf("Section(%q) : erreur attendue", ref)
 		}
+	}
+	for _, n := range []int{0, -1, 99} {
+		if _, _, err := tx.SectionNumero(n); err == nil {
+			t.Errorf("SectionNumero(%d) : erreur attendue", n)
+		}
+	}
+
+	// Un nombre seul désigne le chapitre, pas la position dans le sommaire :
+	// « 2 » renvoie « 2. Journalisation » (n° 5), pas la section n° 2.
+	if s, _, err := tx.Section("2"); err != nil || s.Titre != "2. Journalisation" || s.Numero != 5 {
+		t.Errorf("Section(\"2\") = %+v, %v ; attendu le chapitre « 2. Journalisation »", s, err)
 	}
 }
 
@@ -81,7 +92,7 @@ Seconde note.`)}
 
 	// Titre exact en double : aucune section choisie, les candidates sont listées avec leur parent.
 	_, _, err := tx.Section("pour aller plus loin")
-	if err == nil || !strings.Contains(err.Error(), "n° 2 «") || !strings.Contains(err.Error(), "n° 4 «") ||
+	if err == nil || !strings.Contains(err.Error(), "numero: <n°>") || !strings.Contains(err.Error(), "n° 2 «") || !strings.Contains(err.Error(), "n° 4 «") ||
 		!strings.Contains(err.Error(), "(dans « Fiche 2 — Définir »)") {
 		t.Errorf("titre en double : %v", err)
 	}
@@ -192,8 +203,55 @@ func TestFoldEtMots(t *testing.T) {
 func TestExtraitLigature(t *testing.T) {
 	// Les ligatures développées ne décalent pas l'extrait.
 	hay := []rune(strings.Repeat("œ", 300) + " système cible")
-	if ex := extract(hay, Terme{Texte: "systeme"}); !strings.Contains(ex, "système cible") {
+	if ex := extract(hay, []Terme{{Texte: "systeme"}}); !strings.Contains(ex, "système cible") {
 		t.Errorf("extrait = %q", ex)
+	}
+}
+
+// TestExtraitDense : l'extrait se place sur le passage qui réunit les
+// termes, pas sur la première occurrence du premier.
+func TestExtraitDense(t *testing.T) {
+	remplissage := strings.Repeat("texte sans rapport. ", 40)
+	hay := []rune("Le tls apparaît seul ici. " + remplissage + "Ici tls et cipher suites vont ensemble. " + remplissage + "Fin.")
+	ex := extract(hay, Termes("tls cipher"))
+	if !strings.Contains(ex, "tls et cipher suites") || strings.Contains(ex, "apparaît seul") {
+		t.Errorf("extrait = %q", ex)
+	}
+	// Sans occurrence : le début du texte.
+	if ex := extract([]rune("Début. "+remplissage), Termes("absent")); !strings.HasPrefix(ex, "Début.") {
+		t.Errorf("extrait sans occurrence = %q", ex)
+	}
+}
+
+func TestAnalyser(t *testing.T) {
+	r := Analyser("politique de mots de passe", false)
+	var got []string
+	for _, w := range r.Termes {
+		got = append(got, w.Texte)
+	}
+	if strings.Join(got, "|") != "politique|mots|passe" || strings.Join(r.Ignores, "|") != "de|de" {
+		t.Errorf("Analyser = %q, ignorés %q", got, r.Ignores)
+	}
+	// Entre guillemets, rien n'est retiré ; une requête de mots vides seuls est gardée.
+	if r := Analyser(`"mot de passe"`, false); len(r.Termes) != 1 || r.Termes[0].Texte != "mot de passe" || r.Ignores != nil {
+		t.Errorf("expression exacte : %+v", r)
+	}
+	if r := Analyser("de la", false); len(r.Termes) != 2 || r.Ignores != nil {
+		t.Errorf("mots vides seuls : %+v", r)
+	}
+}
+
+// TestSansBibliographie : une liste de références n'est renvoyée que si le
+// texte ne correspond nulle part ailleurs.
+func TestSansBibliographie(t *testing.T) {
+	tx := Texte{Chemin: "_textes/x.md", Sections: split("## 1. Introduction\nDeprecating TLS 1.0.\n## 8. References\n- [RFC8996] Deprecating TLS 1.0 and TLS 1.1.\n")}
+	m := tx.Find(Termes("deprecating tls"))
+	if len(m) != 1 || m[0].Titre != "1. Introduction" {
+		t.Errorf("Find = %+v", m)
+	}
+	tx = Texte{Chemin: "_textes/y.md", Sections: split("## 1. Introduction\nAutre sujet.\n## 8. References\n- [RFC8996] Deprecating TLS 1.0.\n")}
+	if m := tx.Find(Termes("deprecating tls")); len(m) != 1 || m[0].Titre != "8. References" {
+		t.Errorf("Find (références seules) = %+v", m)
 	}
 }
 
@@ -237,8 +295,8 @@ func TestChercherClassement(t *testing.T) {
 		titres = append(titres, m.Titre)
 	}
 	// Le titre exact passe en tête, la reprise « §3.1 » de l'annexe est
-	// écartée, la bibliographie passe en dernier.
-	if want := "3.1. TLS|8. Normative References"; strings.Join(titres, "|") != want {
+	// écartée, la bibliographie aussi (le texte correspond ailleurs).
+	if want := "3.1. TLS"; strings.Join(titres, "|") != want {
 		t.Errorf("sections = %q, attendu %q", titres, want)
 	}
 	if r[0].Total != 3 {
@@ -416,5 +474,33 @@ func TestTermePluriel(t *testing.T) {
 	}
 	if n := Exacte("clé").count(Fold("une clé, deux clés, la cléf")); n != 2 {
 		t.Errorf("count(clé) = %d, attendu 2", n)
+	}
+}
+
+// TestFenceListe : un bloc de code ouvert en tête d'un élément de liste
+// (« 2. ``` », RFC 4949 « strength ») ne doit pas inverser l'état des blocs,
+// sinon tous les titres qui suivent sont avalés.
+func TestFenceListe(t *testing.T) {
+	body := "---\nentree: x\n---\n## Glossaire\n\n### strength\n\n1. Texte.\n\n2. ```\n      # pas un titre\n   ```\n\n### strong\n\nDéfinition.\n\n- ```\n  code\n  ```\n\n### subject\n"
+	tx, err := Parse("_textes/x.md", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, s := range tx.Sections {
+		got = append(got, s.Titre)
+	}
+	if strings.Join(got, "|") != "Glossaire|strength|strong|subject" {
+		t.Errorf("sommaire = %q", got)
+	}
+	for _, l := range []string{"```", "  ```go", "2. ```", "- ```", "a. ```", "- 1. ```"} {
+		if !fenceCode(l) {
+			t.Errorf("fenceCode(%q) = false", l)
+		}
+	}
+	for _, l := range []string{"texte ```", "2. texte", "R12 ```"} {
+		if fenceCode(l) {
+			t.Errorf("fenceCode(%q) = true", l)
+		}
 	}
 }

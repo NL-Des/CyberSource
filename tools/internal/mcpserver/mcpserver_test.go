@@ -60,7 +60,7 @@ func TestProtocol(t *testing.T) {
 	defer cs.Close()
 
 	tools, err := cs.ListTools(ctx, nil)
-	if err != nil || len(tools.Tools) != 3 {
+	if err != nil || len(tools.Tools) != 4 {
 		t.Fatalf("outils : %v, %v", tools, err)
 	}
 	for _, tool := range tools.Tools {
@@ -80,7 +80,7 @@ func TestProtocol(t *testing.T) {
 		t.Errorf("rechercher : %s, %v", data, err)
 	}
 
-	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "lire_texte", Arguments: map[string]any{"chemin": "10-referentiels/valide.md", "section": "1"}})
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "lire_texte", Arguments: map[string]any{"chemin": "10-referentiels/valide.md", "numero": 1}})
 	if err != nil || res.IsError {
 		t.Fatalf("lire_texte : %+v, %v", res, err)
 	}
@@ -116,9 +116,11 @@ func TestTextes(t *testing.T) {
 		t.Errorf("section : %+v, %v", out, err)
 	}
 	for _, in := range []TexteInput{
-		{Chemin: "20-guides/type-incoherent.md"},     // entrée sans texte
-		{Chemin: "_textes/../architecture.md"},       // hors de _textes
-		{Chemin: "_textes/valide.md", Section: "99"}, // section absente
+		{Chemin: "20-guides/type-incoherent.md"},                   // entrée sans texte
+		{Chemin: "_textes/../architecture.md"},                     // hors de _textes
+		{Chemin: "_textes/valide.md", Section: "99"},               // section absente
+		{Chemin: "_textes/valide.md", Numero: 99},                  // position absente
+		{Chemin: "_textes/valide.md", Numero: 1, Section: "titre"}, // exclusifs
 	} {
 		if _, err := ReadTexte(root, in); err == nil {
 			t.Errorf("ReadTexte(%+v) : erreur attendue", in)
@@ -197,11 +199,11 @@ func TestSearchClassement(t *testing.T) {
 }
 
 func TestTexteSommaireDeSection(t *testing.T) {
-	out, err := ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Section: "1", Sommaire: true})
+	out, err := ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Numero: 1, Sommaire: true})
 	if err != nil || out.Section == nil || out.Contenu != "" || out.Sommaire == nil || len(out.Sommaire) != 0 || out.Tronque {
 		t.Errorf("sommaire d'une section sans sous-section : %+v, %v", out, err)
 	}
-	out, err = ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Section: "1", Decalage: 999})
+	out, err = ReadTexte(root, TexteInput{Chemin: "_textes/valide.md", Numero: 1, Decalage: 999})
 	if err != nil || out.Contenu != "" || out.Tronque {
 		t.Errorf("contenu au-delà de la fin : %+v, %v", out, err)
 	}

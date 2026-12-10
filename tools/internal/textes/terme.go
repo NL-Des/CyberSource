@@ -2,6 +2,7 @@ package textes
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -12,10 +13,15 @@ import (
 // exacte (entre guillemets dans la requête, construite par Exacte) est
 // cherchée en mots entiers (« "tls" » ne trouve ni « starttls » ni « tlsa »),
 // en tolérant le pluriel en « s » de chaque mot.
+//
+// Un terme à Alternatives (groupe de synonymes, voir Synonymes) est présent
+// si l'une de ses formes l'est ; ses occurrences sont la somme de celles des
+// formes. Texte garde alors la forme écrite dans la requête.
 type Terme struct {
-	Texte string
-	Exact bool
-	motif *regexp.Regexp // expression exacte ; calculé par Exacte
+	Texte        string
+	Exact        bool
+	Alternatives []Terme
+	motif        *regexp.Regexp // expression exacte ; calculé par Exacte
 }
 
 // Exacte construit le terme exact d'une expression : chaque mot peut être
@@ -90,6 +96,15 @@ func (t Terme) trouve(s string, off int) (int, int) {
 // index renvoie la position (en octets) de la première occurrence du terme
 // dans s, ou -1.
 func (t Terme) index(s string) int {
+	if len(t.Alternatives) > 0 {
+		best := -1
+		for _, a := range t.Alternatives {
+			if i := a.index(s); i >= 0 && (best < 0 || i < best) {
+				best = i
+			}
+		}
+		return best
+	}
 	if !t.Exact {
 		return strings.Index(s, t.Texte)
 	}
@@ -97,8 +112,45 @@ func (t Terme) index(s string) int {
 	return i
 }
 
+// occurrences renvoie les positions (en octets) des n premières
+// occurrences du terme dans s.
+func (t Terme) occurrences(s string, n int) []int {
+	if len(t.Alternatives) > 0 {
+		var out []int
+		for _, a := range t.Alternatives {
+			out = append(out, a.occurrences(s, n)...)
+		}
+		slices.Sort(out)
+		return out[:min(len(out), n)]
+	}
+	var out []int
+	for off := 0; off <= len(s) && len(out) < n; {
+		var i, j int
+		if t.Exact {
+			i, j = t.trouve(s, off)
+		} else if k := strings.Index(s[off:], t.Texte); k >= 0 {
+			i, j = off+k, off+k+len(t.Texte)
+		} else {
+			i = -1
+		}
+		if i < 0 {
+			break
+		}
+		out = append(out, i)
+		off = max(j, i+1)
+	}
+	return out
+}
+
 // count compte les occurrences du terme dans s.
 func (t Terme) count(s string) int {
+	if len(t.Alternatives) > 0 {
+		n := 0
+		for _, a := range t.Alternatives {
+			n += a.count(s)
+		}
+		return n
+	}
 	if !t.Exact {
 		return strings.Count(s, t.Texte)
 	}
@@ -156,3 +208,50 @@ func Mots(q string) []string {
 	}
 	return strings.Fields(b.String())
 }
+
+// motsVides : mots très fréquents en français, présents presque partout comme
+// fragments (« de » dans « demande ») ; ils n'apportent rien à une recherche
+// par mots seuls.
+var motsVides = map[string]bool{
+	"a": true, "au": true, "aux": true, "d": true, "de": true, "des": true, "du": true,
+	"en": true, "et": true, "l": true, "la": true, "le": true, "les": true,
+	"un": true, "une": true, "ou": true, "pour": true, "par": true, "sur": true,
+}
+
+// Requete est une requête analysée : les termes à chercher et ce qui a été
+// retiré ou ajouté, à signaler à l'utilisateur.
+type Requete struct {
+	Termes []Terme
+	// Ignores liste les mots vides retirés (mots seuls hors guillemets).
+	Ignores []string
+	// Synonymes liste les formes ajoutées (« mot de passe → password »).
+	Synonymes []string
+}
+
+// Analyser découpe une requête (Termes). Si synonymes est vrai, les formes de
+// la table Synonymes deviennent des groupes d'alternatives. Les mots vides
+// qui ne sont pas entre guillemets sont ensuite retirés, tant qu'il reste au
+// moins un autre terme.
+func Analyser(q string, synonymes bool) Requete {
+	var r Requete
+	ts := Termes(q)
+	if synonymes {
+		ts, r.Synonymes = avecSynonymes(ts)
+	}
+	var garde []Terme
+	for _, t := range ts {
+		if !t.Exact && motsVides[t.Texte] {
+			r.Ignores = append(r.Ignores, t.Texte)
+			continue
+		}
+		garde = append(garde, t)
+	}
+	if len(garde) == 0 {
+		return Requete{Termes: ts, Synonymes: r.Synonymes}
+	}
+	r.Termes = garde
+	return r
+}
+
+// trouveDans indique si le terme est présent dans s (déjà normalisé).
+func (t Terme) trouveDans(s string) bool { return t.index(s) >= 0 }

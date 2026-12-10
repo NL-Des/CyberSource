@@ -72,7 +72,12 @@ func (r Result) Print(w io.Writer) {
 var (
 	entryNameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*\.md$`)
 	depotRe     = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
+	rfcRefRe    = regexp.MustCompile(`^RFC [1-9][0-9]*$`)
 )
+
+// MoisReverification est l'ancienneté (en mois) de `verifie_le` au-delà de
+// laquelle une entrée est signalée comme à revérifier.
+const MoisReverification = 12
 
 // Paris est le fuseau de référence pour la date du jour.
 var Paris = mustLoadLocation("Europe/Paris")
@@ -178,6 +183,26 @@ func CheckTexte(relPath, content string, entries map[string]bool, now time.Time)
 			errf("`texte_source` invalide %q : attendu l'URL officielle du texte", v)
 		}
 	}
+	for _, f := range []string{textes.FieldMetAJour, textes.FieldRemplace} {
+		n := fm.Get(f)
+		if n == nil {
+			continue
+		}
+		ok := n.Kind == yaml.SequenceNode && len(n.Content) > 0
+		if ok {
+			for _, v := range n.Content {
+				ok = ok && v.Kind == yaml.ScalarNode && rfcRefRe.MatchString(v.Value)
+			}
+		}
+		if !ok {
+			errf("`%s` invalide : attendu une liste non vide de RFC, ex. [RFC 5288, RFC 6066]", f)
+		}
+	}
+	if t, err := textes.Parse(relPath, content); err == nil {
+		for _, g := range t.SectionsGeantes(textes.SeuilGeant) {
+			warnf("section n° %d « %s » : %d caractères hors code (seuil %d) : titres probablement avalés par la conversion", g.Numero, g.Titre, g.HorsCode, textes.SeuilGeant)
+		}
+	}
 	if !fm.IsEmpty(textes.FieldConvertiLe) {
 		v, _ := fm.Scalar(textes.FieldConvertiLe)
 		d, err := time.Parse(time.DateOnly, v)
@@ -271,16 +296,19 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 	checkEnum("langue", schema.Languages)
 	checkEnum("source", schema.Sources)
 
-	// verifie_le : date valide, pas dans le futur.
+	// verifie_le : date valide, pas dans le futur, pas trop ancienne.
 	if !fm.IsEmpty("verifie_le") {
 		v, _ := fm.Scalar("verifie_le")
 		d, err := time.Parse(time.DateOnly, v)
 		today := now.In(Paris).Format(time.DateOnly)
+		limite := now.In(Paris).AddDate(0, -MoisReverification, 0).Format(time.DateOnly)
 		switch {
 		case err != nil || d.Format(time.DateOnly) != v:
 			errf("`verifie_le` invalide %q : attendu une date AAAA-MM-JJ", v)
 		case v > today:
 			errf("`verifie_le` %s est dans le futur (aujourd'hui : %s)", v, today)
+		case v < limite:
+			warnf("`verifie_le` %s date de plus de %d mois : revérifier le lien et le contenu, puis mettre la date à jour", v, MoisReverification)
 		}
 	}
 

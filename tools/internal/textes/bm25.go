@@ -30,9 +30,7 @@ func (d Doc) contient(w Terme) bool {
 // que la correspondance (sous-chaîne pour un mot, mots entiers pour une
 // expression exacte).
 func (d Doc) tf(w Terme) float64 {
-	return float64(w.count(d.Corps)) +
-		poidsTitre*float64(w.count(d.Titre)) +
-		poidsMeta*float64(w.count(d.Meta))
+	return w.poids(d.Corps) + poidsTitre*w.poids(d.Titre) + poidsMeta*w.poids(d.Meta)
 }
 
 func (d Doc) longueur() int { return len(d.Titre) + len(d.Meta) + len(d.Corps) }
