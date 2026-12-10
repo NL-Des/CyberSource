@@ -8,7 +8,7 @@ CyberSource/
 ├── README.md                     # objectifs, périmètre, navigation
 ├── catalogue.md                  # catalogue généré par cyber index (par type et par domaine)
 ├── architecture.md               # index des conventions (et repère de la racine pour cyber)
-├── CLAUDE.md                     # index pour les IA
+├── CLAUDE.md                     # index pour les IA (local, non versionné)
 ├── .mcp.json                     # déclaration du serveur MCP cyber mcp
 ├── 10-referentiels/              # type referentiel : normes, réglementations, méthodes, bases (ISO 27001, RGPD, NIS2, EBIOS RM, CVE…)
 ├── 20-guides/                    # type guide : guides et recommandations (ANSSI, CNIL, NIST…)

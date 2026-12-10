@@ -8,3 +8,5 @@ tools/bin/
 # Divers
 .DS_Store
 
+# Instructions IA locales
+CLAUDE.md
