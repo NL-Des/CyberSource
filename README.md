@@ -129,8 +129,13 @@ Relancez `go build` uniquement quand le code Go du serveur change. Les entrées 
 
 Ensuite :
 - vérifiez avec `/mcp` dans n'importe quel projet ;
-- pour retirer le serveur : `claude mcp remove --scope user cybersource` ;
 - dans ce dépôt, la déclaration de `.mcp.json` (portée projet) prend le pas sur celle de la portée utilisateur.
+
+Pour retirer le serveur de la portée utilisateur :
+```bash
+claude mcp remove --scope user cybersource
+```
+Si vous avez suivi l'option B, vous pouvez aussi supprimer le binaire : `rm ~/.local/bin/cyber`.
 
 ```mermaid
 flowchart LR
