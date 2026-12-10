@@ -4,14 +4,14 @@ Base de connaissances personnelle et privée sur la cybersécurité, écrite en 
 
 ## Objectifs
 - **Centraliser** les références utiles en cybersécurité : référentiels, organismes, outils, bases de vulnérabilités.
-- **Citer le texte normatif exact** : guides ANSSI, NIST et CNIL, et RFC de l'IETF utiles à la conception et à la relecture de code sécurisé, convertis en Markdown et consultables section par section.
+- **Citer le texte normatif exact** : guides ANSSI, NIST et CNIL, référentiels OWASP, et RFC de l'IETF utiles à la conception et à la relecture de code sécurisé, convertis en Markdown et consultables section par section.
 - **Servir de source fiable pour les IA** : chaque entrée est un fichier Markdown avec un frontmatter structuré (type, domaines, source, date de vérification).
 
 ## Périmètre
-1. **Gouvernance et conformité** : ISO 27001/27005, RGPD, NIS2, DORA, EBIOS RM, PSSI.
+1. **Gouvernance et conformité** : ISO 27001/27005, RGPD, NIS2, DORA, EBIOS RM, PSSIE.
 2. **Défensif** : journalisation, détection, réponse à incident, durcissement.
-3. **Offensif** : documentation des techniques d'attaque (MITRE ATT&CK, OWASP), sans usage pratique.
-4. **Protocoles et développement sécurisé** : RFC en vigueur sur TLS, PKI, primitives cryptographiques, JOSE/JWT, OAuth, authentification, HTTP et web, DNS, e-mail, SSH et IPsec.
+3. **Offensif** : documentation des techniques d'attaque (MITRE ATT&CK, dépôts de référence), sans usage pratique.
+4. **Protocoles et développement sécurisé** : RFC en vigueur sur TLS, PKI, primitives cryptographiques, JOSE/JWT, OAuth, authentification, HTTP et web, DNS, e-mail, SSH et IPsec ; pratiques et exigences de développement sécurisé (NIST SSDF, OWASP ASVS et Top 10).
 
 ## Vue d'ensemble
 ```mermaid

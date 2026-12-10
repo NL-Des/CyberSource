@@ -20,7 +20,7 @@ converti_le: 2026-11-12                          # obligatoire : date de convers
 ---
 ```
 
-- **`pdf` ou `texte_source`** : un texte a **exactement un** des deux champs, avec une URL `http(s)`. `pdf` désigne le PDF officiel ; `texte_source` désigne le texte officiel quand ce n'est pas un PDF (RFC : `https://www.rfc-editor.org/rfc/rfcN.txt`).
+- **`pdf` ou `texte_source`** : un texte a **exactement un** des deux champs, avec une URL `http(s)`. `pdf` désigne le PDF officiel ; `texte_source` désigne le texte officiel quand ce n'est pas un PDF (RFC : `https://www.rfc-editor.org/rfc/rfcN.txt` ; OWASP ASVS : dossier des sources Markdown du tag publié, dont le PDF est généré). Une source Markdown officielle est préférée au PDF quand elle existe : ses tableaux sont exacts.
 - **`version_document`** : version et date indiquées dans le PDF, avec la référence officielle si elle existe, sous la forme `"<version> (<date>), <référence>"`. La date est au format ISO, avec la précision que donne le PDF : `AAAA-MM-JJ`, `AAAA-MM` ou `AAAA` (ex. `"1.0 (2013-03-30), DAT-NT-006/ANSSI/SDE/NP"`, `"2.0 (2017-09)"`).
 - **`pdf`** : URL directe du PDF, trouvée sur la page indiquée par le `lien` de l'entrée. À défaut, on reprend le `lien`.
 

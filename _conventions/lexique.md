@@ -17,6 +17,9 @@ La recherche du MCP ignore la casse et les accents : `événement` et `évèneme
 | `RègleXxx.n` | mécanismes cryptographiques | Sous-règle n. | `RègleHachage.1` |
 | `XX`, `XX.YY`, `XX.YY-nn` | NIST CSF 2.0, NIST SP 800-61 | Fonction, catégorie, sous-catégorie du CSF 2.0. Fonctions : `GV` Govern, `ID` Identify, `PR` Protect, `DE` Detect, `RS` Respond, `RC` Recover. | `GV.OC-01` |
 | `XX.YY-nn.Nk` | NIST SP 800-61 | Note k du profil 800-61 sur la sous-catégorie (`Nk` dans le PDF, préfixé à la conversion). Un même identifiant peut apparaître deux fois : `lire_texte` liste alors les deux sections. | `PR.DS-11.N1` |
+| `XX.n`, `XX.n.m` | NIST SSDF (SP 800-218) | Pratique et tâche. Groupes : `PO` Prepare the Organization, `PS` Protect the Software, `PW` Produce Well-Secured Software, `RV` Respond to Vulnerabilities. Une pratique ou une tâche retirée garde son identifiant avec « Moved to … » (ex. `PW.3`, `PW.4.3`). | `PW.4.1` |
+| `Vn`, `Vn.m` | OWASP ASVS | Chapitre et section de l'ASVS (titres `V1 Encoding and Sanitization`, `V1.2 Injection Prevention`). | `V1.2` |
+| `n.m.k` | OWASP ASVS | Exigence k de la section `Vn.m`. Les identifiants changent d'une version à l'autre : citer avec la version, au format de l'ASVS `v5.0.0-1.2.5`. | `1.2.5` |
 | `Fiche n` | guide CNIL sécurité des données | Fiche thématique n (1 à 25) ; les fiches 20 à 25 forment la partie « Focus ». | `Fiche 21` |
 | `[^n]` | tous | Note de bas de page. | `[^12]` |
 | `[n]`, `[Clé]` | guides ANSSI, NIST SP 800-61, RFC | Renvoi vers la bibliographie (`## Bibliographie`) ou les références (`## N. References`). | `[3]`, `[SP800-150]`, `[HTTP]` |
@@ -33,6 +36,8 @@ La recherche du MCP ignore la casse et les accents : `événement` et `évèneme
 | Niveau de durcissement | recommandations GNU/Linux | minimal < intermédiaire < renforcé < élevé | en fin de titre de la recommandation : `(renforcé)` |
 | Niveau de mesure | guide d'hygiène | standard < renforcé | ligne `**Standard**` ou `**Renforcé**` sous le titre |
 | Priorité | NIST SP 800-61 | Low < Medium < High | ligne `Priority:` sous la sous-catégorie |
+| Niveau ASVS | OWASP ASVS | 1 < 2 < 3 ; être conforme à un niveau, c'est satisfaire ses exigences et celles des niveaux inférieurs (L2 = L1 + L2) | ligne `Level:` sous l'exigence ; définitions dans « Application Security Verification Levels » |
+| Statut d'un mécanisme | OWASP ASVS, annexe C | D (Disallowed, interdit) < L (Legacy, à remplacer) < A (Approved) | colonne `Status` des tableaux |
 | Tiers CSF | NIST CSF 2.0 | Tier 1 Partial < Tier 2 Risk Informed < Tier 3 Repeatable < Tier 4 Adaptive | Appendix B |
 | Tiers d'administration | Active Directory, administration sécurisée | Tier 0 (cœur de confiance : annuaire et ce qui le contrôle) > Tier 1 (serveurs et applications) > Tier 2 (postes et utilisateurs) ; `T0` = Tier 0 | dans le texte |
 | Règle / recommandation | mécanismes cryptographiques | Reco (conseil) < Règle (exigence) | préfixe de l'identifiant |

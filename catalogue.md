@@ -4,7 +4,7 @@
 
 Toutes les entrées de la base, par type puis par domaine. ✅ = source officielle. Conventions : [architecture.md](architecture.md) · Sources de veille : [60-veille/sources.md](60-veille/sources.md)
 
-- [Référentiels](#référentiels) (247)
+- [Référentiels](#référentiels) (248)
 - [Guides](#guides) (14)
 - [Outils](#outils) (4)
 - [Dépôts](#dépôts) (15)
@@ -26,9 +26,10 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 | [MITRE D3FEND](10-referentiels/mitre-d3fend.md) | MITRE | detection, durcissement | ✅ officielle | en |
 | [NIST Cybersecurity Framework 2.0](10-referentiels/nist-csf-2.md) | NIST | gouvernance | ✅ officielle | en |
 | [NIST Post-Quantum Cryptography (FIPS 203, 204, 205)](10-referentiels/nist-post-quantum-cryptography.md) | NIST | crypto | ✅ officielle | en |
+| [NIST SP 800-218 — Secure Software Development Framework (SSDF)](10-referentiels/nist-ssdf.md) | NIST | dev-securise, gouvernance, vulnerabilites | ✅ officielle | en |
 | [NIST SP 800-63-4 — Digital Identity Guidelines](10-referentiels/nist-sp-800-63-4.md) | NIST | identite | ✅ officielle | en |
-| [OWASP Application Security Verification Standard (ASVS)](10-referentiels/owasp-asvs.md) | OWASP | web | ✅ officielle | en |
-| [OWASP Top 10](10-referentiels/owasp-top-10.md) | OWASP | web, vulnerabilites | ✅ officielle | en |
+| [OWASP Application Security Verification Standard (ASVS)](10-referentiels/owasp-asvs.md) | OWASP | dev-securise, web | ✅ officielle | en |
+| [OWASP Top 10](10-referentiels/owasp-top-10.md) | OWASP | web, vulnerabilites, dev-securise | ✅ officielle | en |
 | [Règlement DORA](10-referentiels/dora.md) | Union européenne | conformite, gouvernance | ✅ officielle | fr |
 | [RFC 10015 — Deprecating Obsolete Key Exchange Methods in TLS 1.2 and DTLS 1.2](10-referentiels/rfc-10015.md) | IETF | crypto, reseau, durcissement | ✅ officielle | en |
 | [RFC 10024 — Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3](10-referentiels/rfc-10024.md) | IETF | crypto, reseau | ✅ officielle | en |
@@ -335,6 +336,7 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 - [ISO/IEC 27001](10-referentiels/iso-27001.md) (referentiel)
 - [ISO/IEC 27005](10-referentiels/iso-27005.md) (referentiel)
 - [NIST Cybersecurity Framework 2.0](10-referentiels/nist-csf-2.md) (referentiel)
+- [NIST SP 800-218 — Secure Software Development Framework (SSDF)](10-referentiels/nist-ssdf.md) (referentiel)
 - [Règlement DORA](10-referentiels/dora.md) (referentiel)
 - [RFC 3552 — Guidelines for Writing RFC Text on Security Considerations (BCP 72)](10-referentiels/rfc-3552.md) (referentiel)
 - [RFC 4949 — Internet Security Glossary, Version 2](10-referentiels/rfc-4949.md) (referentiel)
@@ -774,6 +776,12 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 - [RFC 9745 — The Deprecation HTTP Response Header Field](10-referentiels/rfc-9745.md) (referentiel)
 - [Web-Check](30-outils/web-check.md) (outil)
 
+### dev-securise
+
+- [NIST SP 800-218 — Secure Software Development Framework (SSDF)](10-referentiels/nist-ssdf.md) (referentiel)
+- [OWASP Application Security Verification Standard (ASVS)](10-referentiels/owasp-asvs.md) (referentiel)
+- [OWASP Top 10](10-referentiels/owasp-top-10.md) (referentiel)
+
 ### cloud
 
 - [AWS Health Dashboard](50-statuts/aws.md) (statut)
@@ -854,6 +862,7 @@ Toutes les entrées de la base, par type puis par domaine. ✅ = source officiel
 - [Common Vulnerability Scoring System v4.0](10-referentiels/cvss-4.md) (referentiel)
 - [CVE Program](10-referentiels/cve-program.md) (referentiel)
 - [Deep Eye](40-depots/deep-eye.md) (depot)
+- [NIST SP 800-218 — Secure Software Development Framework (SSDF)](10-referentiels/nist-ssdf.md) (referentiel)
 - [OpenVAS (Greenbone Community Edition)](40-depots/openvas.md) (depot)
 - [OWASP Top 10](10-referentiels/owasp-top-10.md) (referentiel)
 - [RFC 9116 — A File Format to Aid in Security Vulnerability Disclosure](10-referentiels/rfc-9116.md) (referentiel)

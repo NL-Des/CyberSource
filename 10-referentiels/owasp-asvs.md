@@ -3,10 +3,10 @@ titre: OWASP Application Security Verification Standard (ASVS)
 type: referentiel
 organisme: OWASP
 lien: https://asvs.owasp.org/
-domaines: [web]
+domaines: [dev-securise, web]
 langue: en
 source: officielle
-verifie_le: 2026-11-10
+verifie_le: 2026-12-10
 ---
 Référentiel d'exigences de sécurité pour concevoir, développer et tester des applications web et des API. Les exigences sont classées en trois niveaux selon la sensibilité de l'application.
 

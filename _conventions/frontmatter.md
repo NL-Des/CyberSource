@@ -47,6 +47,7 @@ verifie_le: 2026-11-10
 | `crypto` | chiffrement, PKI, signatures |
 | `identite` | authentification, IAM, MFA |
 | `web` | applications web, API |
+| `dev-securise` | cycle de développement sécurisé, exigences de sécurité applicative, revue de code |
 | `cloud` | AWS, Azure, GCP, sécurité du cloud |
 | `detection` | journalisation, SIEM, règles de détection |
 | `reponse-incident` | gestion de crise, forensic, remédiation |

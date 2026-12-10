@@ -3,10 +3,10 @@ titre: OWASP Top 10
 type: referentiel
 organisme: OWASP
 lien: https://top10.owasp.org/
-domaines: [web, vulnerabilites]
+domaines: [web, vulnerabilites, dev-securise]
 langue: en
 source: officielle
-verifie_le: 2026-11-10
+verifie_le: 2026-12-10
 ---
 Classement de référence des dix catégories de risques les plus critiques pour les applications web, établi par l'OWASP à partir de données d'audit et d'enquêtes. Chaque catégorie décrit le risque, des exemples et les mesures de prévention.
 

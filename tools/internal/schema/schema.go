@@ -14,7 +14,7 @@ var Types = []string{"guide", "referentiel", "outil", "depot", "statut"}
 // Domains : valeurs autorisées du champ `domaines`.
 var Domains = []string{
 	"gouvernance", "conformite", "hygiene", "reseau", "systeme", "crypto",
-	"identite", "web", "cloud", "detection", "reponse-incident",
+	"identite", "web", "dev-securise", "cloud", "detection", "reponse-incident",
 	"durcissement", "vulnerabilites", "offensif", "osint", "reverse", "veille",
 }
 
