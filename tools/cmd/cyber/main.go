@@ -10,11 +10,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"cybersource/tools/internal/index"
 	"cybersource/tools/internal/lint"
+	"cybersource/tools/internal/maj"
 	"cybersource/tools/internal/mcpserver"
 	"cybersource/tools/internal/repo"
 	"cybersource/tools/internal/rfc"
@@ -27,6 +30,7 @@ Commandes :
   index    génère catalogue.md (lecture humaine)
   mcp      sert la base à une IA via le protocole MCP (stdio, lecture seule)
   rfc      convertit les RFC (rfcN.txt) des entrées IETF en textes intégraux
+  maj      signale les documents officiels modifiés depuis leur conversion (réseau)
 
 « cyber <commande> -h » affiche les options d'une commande.
 `
@@ -46,6 +50,8 @@ func main() {
 		code = runMCP(os.Args[2:], os.Stderr)
 	case "rfc":
 		code = runRFC(os.Args[2:], os.Stderr)
+	case "maj":
+		code = runMaj(os.Args[2:], os.Stdout, os.Stderr, nil)
 	case "-h", "--help", "help":
 		fmt.Fprint(os.Stdout, usage)
 	default:
@@ -196,6 +202,72 @@ func runRFC(args []string, stderr io.Writer) int {
 	}
 	o := rfc.Options{Source: *source, Sortie: *sortie, Force: *force, Numeros: nums, Now: time.Now()}
 	if err := rfc.Run(dir, o, stderr); err != nil {
+		fmt.Fprintln(stderr, "erreur :", err)
+		return 1
+	}
+	return 0
+}
+
+// runMaj : sans option, vérifie les documents (réseau) ; --initialiser et
+// --telecharger agissent sur les noms donnés. o (URL, client) est nil hors tests.
+func runMaj(args []string, stdout, stderr io.Writer, o *maj.Options) int {
+	fs := flag.NewFlagSet("maj", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Utilisation : cyber maj [--seulement pdf|rfc|github] [-v]")
+		fmt.Fprintln(stderr, "            cyber maj --initialiser [nom…]")
+		fmt.Fprintln(stderr, "            cyber maj --telecharger nom|rfc-N…")
+		fmt.Fprintln(stderr, "Signale les PDF modifiés en ligne (empreinte_pdf), les RFC de la base qui ne sont plus en vigueur et les nouveaux tags des dépôts GitHub de texte_source. Ne modifie aucun texte.")
+		fs.PrintDefaults()
+	}
+	root := fs.String("root", "", rootHelp)
+	seulement := fs.String("seulement", "", "ne vérifier qu'une famille : "+strings.Join(maj.Familles, ", "))
+	verbeux := fs.Bool("v", false, "afficher aussi les documents à jour")
+	initialiser := fs.Bool("initialiser", false, "écrire empreinte_pdf d'après _cache/<nom>.pdf : textes sans empreinte, ou les noms donnés (valeur remplacée)")
+	tele := fs.Bool("telecharger", false, "télécharger les noms donnés : <nom> → _cache/<nom>.pdf (ancien gardé en .ancien.pdf), rfc-N → _cache/rfc/rfcN.txt")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	switch {
+	case *initialiser && *tele:
+		fmt.Fprintln(stderr, "--initialiser et --telecharger sont exclusifs")
+		return 2
+	case *tele && fs.NArg() == 0:
+		fmt.Fprintln(stderr, "--telecharger : donner au moins un nom")
+		return 2
+	case !*initialiser && !*tele && fs.NArg() > 0:
+		fmt.Fprintln(stderr, "des noms ne s'emploient qu'avec --initialiser ou --telecharger")
+		return 2
+	case *seulement != "" && !slices.Contains(maj.Familles, *seulement):
+		fmt.Fprintf(stderr, "--seulement %q : attendu %s\n", *seulement, strings.Join(maj.Familles, ", "))
+		return 2
+	case *seulement != "" && (*initialiser || *tele):
+		fmt.Fprintln(stderr, "--seulement ne s'emploie que pour la vérification")
+		return 2
+	}
+	dir, err := resolveRoot(*root)
+	if err != nil {
+		fmt.Fprintln(stderr, "erreur :", err)
+		return 1
+	}
+	opts := maj.Options{}
+	if o != nil {
+		opts = *o
+	}
+	opts.Root, opts.Seulement, opts.Verbeux = dir, *seulement, *verbeux
+	switch {
+	case *initialiser:
+		err = maj.Initialiser(dir, fs.Args(), stdout)
+	case *tele:
+		err = maj.Telecharger(opts, fs.Args(), stdout)
+	default:
+		var b maj.Bilan
+		b, err = maj.Verifier(opts, stdout)
+		if err == nil && b.Signales() > 0 {
+			return 1
+		}
+	}
+	if err != nil {
 		fmt.Fprintln(stderr, "erreur :", err)
 		return 1
 	}

@@ -183,6 +183,15 @@ func CheckTexte(relPath, content string, entries map[string]bool, now time.Time)
 			errf("`texte_source` invalide %q : attendu l'URL officielle du texte", v)
 		}
 	}
+	if !fm.IsEmpty(textes.FieldEmpreintePDF) {
+		v, _ := fm.Scalar(textes.FieldEmpreintePDF)
+		switch {
+		case !hasPDF:
+			errf("`%s` ne s'emploie qu'avec `%s`", textes.FieldEmpreintePDF, textes.FieldPDF)
+		case !empreinteRe.MatchString(v):
+			errf("`%s` invalide %q : attendu sha256:<64 caractères hexadécimaux minuscules>", textes.FieldEmpreintePDF, v)
+		}
+	}
 	for _, f := range []string{textes.FieldMetAJour, textes.FieldRemplace} {
 		n := fm.Get(f)
 		if n == nil {
@@ -331,6 +340,9 @@ func CheckFile(relPath, content string, now time.Time) []Issue {
 }
 
 // isHTTPURL indique si v est une URL absolue http(s).
+// empreinteRe : format de `empreinte_pdf`.
+var empreinteRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
 func isHTTPURL(v string) bool {
 	u, err := url.Parse(strings.TrimSpace(v))
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""

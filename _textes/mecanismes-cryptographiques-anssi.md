@@ -2,6 +2,7 @@
 entree: 20-guides/mecanismes-cryptographiques-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-mecanismes-crypto-3.00.pdf
 version_document: "3.00 (2026-03-20), ANSSI-PG-083"
+empreinte_pdf: sha256:1baf13e8ae81bd476f09aed12885587850429a6925a182b6b8d5c76b31b288ec
 converti_le: 2026-11-12
 ---
 ## 1. Introduction

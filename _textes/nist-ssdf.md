@@ -2,6 +2,7 @@
 entree: 10-referentiels/nist-ssdf.md
 pdf: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf
 version_document: "1.1 (2022-02), NIST SP 800-218"
+empreinte_pdf: sha256:617746e553a9e2da49bfbd4eef0dfc3094758a39b869314e4173ac36605cde22
 converti_le: 2026-12-10
 ---
 ## Abstract

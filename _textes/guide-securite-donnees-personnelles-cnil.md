@@ -2,6 +2,7 @@
 entree: 20-guides/guide-securite-donnees-personnelles-cnil.md
 pdf: https://www.cnil.fr/sites/default/files/2026-05/cnil_guide_securite_personnelle.pdf
 version_document: "2024 (mise à jour 2026)"
+empreinte_pdf: sha256:5602bd27bc00e5c593a05679895ba40c9c4d7ebd5b60df5543f65e11467636a8
 converti_le: 2026-11-12
 ---
 ## Avant-propos

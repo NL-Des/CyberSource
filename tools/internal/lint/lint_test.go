@@ -189,6 +189,29 @@ func TestRelationsRFC(t *testing.T) {
 	}
 }
 
+// TestEmpreintePDF : `empreinte_pdf` au bon format avec `pdf`, refusée
+// sinon.
+func TestEmpreintePDF(t *testing.T) {
+	entries := map[string]bool{"20-guides/x.md": true}
+	ok := "sha256:" + strings.Repeat("ab", 32)
+	cas := []struct {
+		source, empreinte string
+		erreur            bool
+	}{
+		{"pdf: https://exemple.fr/x.pdf", ok, false},
+		{"pdf: https://exemple.fr/x.pdf", "sha256:ABC", true},
+		{"pdf: https://exemple.fr/x.pdf", strings.Repeat("ab", 32), true},
+		{"texte_source: https://exemple.fr/x.txt", ok, true},
+	}
+	for _, c := range cas {
+		texte := "---\nentree: 20-guides/x.md\n" + c.source + "\nempreinte_pdf: " + c.empreinte + "\nconverti_le: 2026-11-01\n---\n## A\n"
+		got := CheckTexte("_textes/x.md", texte, entries, now)
+		if c.erreur != (len(got) == 1 && got[0].Severity == Error) || (!c.erreur && len(got) != 0) {
+			t.Errorf("%s / %s : %v", c.source, c.empreinte, got)
+		}
+	}
+}
+
 // TestVerifieLeAncien : une vérification de plus de MoisReverification mois
 // est signalée par un avertissement, pas une erreur.
 func TestVerifieLeAncien(t *testing.T) {

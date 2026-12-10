@@ -2,6 +2,7 @@
 entree: 20-guides/recommandations-gnu-linux-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/fr_np_linux_configuration-v2.0.pdf
 version_document: "2.0 (2022-10-03), ANSSI-BP-028"
+empreinte_pdf: sha256:9e317da7a8a153adf18a2fb8d78f3ea0f3d7833412adb2a81b2a84bf160058a1
 converti_le: 2026-11-12
 ---
 ## 1. Préambule

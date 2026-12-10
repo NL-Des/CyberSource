@@ -41,7 +41,7 @@ Les dossiers sont rangés **par nature** (un dossier par type d'entrée). La th�
 | [_textes/](_textes/) | Textes intégraux des PDF officiels et des RFC, en Markdown |
 | [_templates/](_templates/) | Modèles pour créer une entrée |
 | [_conventions/](_conventions/) | Conventions détaillées, un fichier par tâche |
-| [tools/](tools/) | Outillage Go (lint, index, conversion des RFC, serveur MCP) |
+| [tools/](tools/) | Outillage Go (lint, index, conversion des RFC, détection des mises à jour, serveur MCP) |
 
 Les conventions (frontmatter, tags, nommage, textes intégraux, outillage) sont découpées par tâche dans [_conventions/](_conventions/) ; [architecture.md](architecture.md) en donne l'index.
 
@@ -75,6 +75,22 @@ sequenceDiagram
     S-->>C: contenu de la section
     C-->>U: réponse sourcée
 ```
+
+### Mettre à jour les documents
+Les textes intégraux sont figés à leur conversion. `cd tools && go run ./cmd/cyber maj` signale ceux dont la source officielle a changé : PDF modifié en ligne (empreinte SHA-256 `empreinte_pdf`), RFC qui n'est plus en vigueur, nouvelle version d'OWASP ASVS. La commande ne modifie aucun texte. Dans Claude Code, `/maj-docs` enchaîne la vérification, demande l'accord document par document, puis télécharge, compare et reconvertit en Markdown selon les [conventions](_conventions/textes-integraux.md#mise-à-jour-dun-texte).
+
+```bash
+cd tools
+go run ./cmd/cyber maj                        # documents à mettre à jour ; code de sortie 1 s'il y en a
+go run ./cmd/cyber maj -v                     # ajoute les documents à jour et les RFC absentes de la base qui complètent une RFC de la base
+go run ./cmd/cyber maj --seulement pdf        # une seule famille : pdf, rfc ou github
+go run ./cmd/cyber maj --telecharger nist-csf-2   # nouveau PDF dans _cache/nist-csf-2.pdf, ancien gardé en .ancien.pdf
+go run ./cmd/cyber maj --telecharger rfc-9325     # _cache/rfc/rfc9325.txt, à convertir avec cyber rfc --source ../_cache/rfc
+go run ./cmd/cyber maj --initialiser          # écrit empreinte_pdf des textes qui n'en ont pas, d'après _cache/<nom>.pdf
+go run ./cmd/cyber maj --initialiser nist-csf-2   # recalcule l'empreinte après une reconversion
+```
+
+C'est la seule commande qui accède au réseau : ni la CI ni les tests ne la lancent, et elle n'utilise pas l'API GitHub.
 
 ### Citer une RFC
 Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vigueur à leur conversion par `cyber rfc`. Chaque texte se termine par l'annexe « Annexe CyberSource — Exigences BCP 14 », qui reprend mot pour mot chaque phrase MUST, SHALL, SHOULD, REQUIRED ou RECOMMENDED, numérotée `E1`, `E2`… avec sa section. Une exigence se cite par sa RFC et sa section, par exemple **RFC 9325 §3.1.1** (« Implementations MUST NOT negotiate SSL version 2. »). L'outil `exigences` filtre ces phrases par niveau, section ou mots. Les `relations` d'une RFC (dans `rechercher` et `lire_entree`) donnent les RFC qu'elle met à jour ou remplace, déclarées dans son en-tête, et, calculées sur la base, celles qui la mettent à jour ou la remplacent (`mise_a_jour_par`, `remplacee_par`) : RFC 9325 → mise à jour par RFC 9852 et RFC 10015. Avant de recommander un protocole ou un algorithme, on cherche aussi les RFC qui le déprécient (ex. RFC 8996 pour TLS 1.0/1.1, RFC 9155 pour MD5/SHA-1 dans TLS 1.2). Lecture des niveaux d'exigence : [_conventions/lexique.md](_conventions/lexique.md).

@@ -121,3 +121,25 @@ func TestResolveRoot(t *testing.T) {
 		t.Errorf("resolveRoot(--root) : %q, %v", got, err)
 	}
 }
+
+// TestMajOptions : combinaisons d'options refusées avant tout accès réseau.
+func TestMajOptions(t *testing.T) {
+	root := depot(t)
+	for _, args := range [][]string{
+		{"--initialiser", "--telecharger", "x"},
+		{"--telecharger"},
+		{"x"},
+		{"--seulement", "ftp"},
+		{"--seulement", "pdf", "--initialiser"},
+	} {
+		var out, errb bytes.Buffer
+		if code := runMaj(append([]string{"--root", root}, args...), &out, &errb, nil); code != 2 {
+			t.Errorf("%v : code %d, attendu 2\n%s", args, code, errb.String())
+		}
+	}
+	// Dépôt sans texte : rien à vérifier hors RFC, et --seulement pdf évite le réseau.
+	var out, errb bytes.Buffer
+	if code := runMaj([]string{"--root", root, "--seulement", "pdf"}, &out, &errb, nil); code != 0 || !strings.Contains(out.String(), "bilan : 0 à jour") {
+		t.Errorf("code %d\n%s%s", code, out.String(), errb.String())
+	}
+}

@@ -16,12 +16,14 @@ Vérifié par `cyber lint` :
 entree: 20-guides/recommandations-tls-anssi.md   # obligatoire : chemin de l'entrée
 pdf: https://messervices.cyber.gouv.fr/documents-guides/….pdf   # URL officielle du PDF (ou texte_source)
 version_document: "1.2 (2020-03-26), SDE-NT-35/ANSSI/SDE/NP"   # facultatif : version indiquée dans le PDF
+empreinte_pdf: sha256:0475a97a…                  # facultatif, avec pdf : empreinte du PDF converti
 converti_le: 2026-11-12                          # obligatoire : date de conversion
 ---
 ```
 
 - **`pdf` ou `texte_source`** : un texte a **exactement un** des deux champs, avec une URL `http(s)`. `pdf` désigne le PDF officiel ; `texte_source` désigne le texte officiel quand ce n'est pas un PDF (RFC : `https://www.rfc-editor.org/rfc/rfcN.txt` ; OWASP ASVS : dossier des sources Markdown du tag publié, dont le PDF est généré). Une source Markdown officielle est préférée au PDF quand elle existe : ses tableaux sont exacts.
 - **`version_document`** : version et date indiquées dans le PDF, avec la référence officielle si elle existe, sous la forme `"<version> (<date>), <référence>"`. La date est au format ISO, avec la précision que donne le PDF : `AAAA-MM-JJ`, `AAAA-MM` ou `AAAA` (ex. `"1.0 (2013-03-30), DAT-NT-006/ANSSI/SDE/NP"`, `"2.0 (2017-09)"`).
+- **`empreinte_pdf`** : SHA-256 du PDF converti, `sha256:` suivi de 64 caractères hexadécimaux minuscules, seulement avec `pdf`. Ne pas l'écrire à la main : `cyber maj --initialiser <nom>` le calcule d'après `_cache/<nom>.pdf`, à relancer après chaque reconversion. `cyber maj` le compare au PDF en ligne pour signaler une nouvelle version.
 - **`pdf`** : URL directe du PDF, trouvée sur la page indiquée par le `lien` de l'entrée. À défaut, on reprend le `lien`.
 
 ## Corps
@@ -46,6 +48,9 @@ Exemple de référence : [_textes/politique-filtrage-pare-feu-anssi.md](../_text
 ## Conversion et contrôle
 - **Conversion** : `pdftotext -layout _cache/x.pdf -` fournit le texte brut, que l'IA restructure en Markdown. Aucune commande Go n'est prévue pour les PDF (les RFC, elles, passent par `cyber rfc`).
 - **Contrôle après conversion** : `cyber lint` doit passer sans erreur, et le nombre de recommandations doit être le même dans le PDF et dans le Markdown. `lire_texte` doit renvoyer un sommaire conforme à la table des matières du PDF.
+
+## Mise à jour d'un texte
+La skill `/maj-docs` mène la procédure : `cyber maj` signale les documents modifiés, l'utilisateur choisit ceux à mettre à jour, puis le nouveau PDF est téléchargé (`cyber maj --telecharger <nom>`, ancien gardé en `_cache/<nom>.ancien.pdf`), comparé à l'ancien avec `pdftotext`, et reconverti selon les règles ci-dessus (`version_document`, `converti_le`, puis `cyber maj --initialiser <nom>`). Si seul le binaire a changé, on met seulement l'empreinte à jour. Une RFC n'est jamais reconvertie : elle est remplacée par son successeur (voir [§ RFC](#rfc)).
 
 ## RFC
 Les RFC de l'IETF retenues pour la conception et la relecture de code sécurisé ont une entrée `10-referentiels/rfc-N.md` (`type: referentiel`, `organisme: IETF`, `langue: en`, `lien: https://www.rfc-editor.org/rfc/rfcN`) et un texte `_textes/rfc-N.md`. Le titre de l'entrée reprend le titre officiel, suivi de la série quand elle existe : `"RFC 9325 — Recommendations for Secure Use of … (BCP 195)"`.

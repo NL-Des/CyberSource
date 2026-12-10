@@ -31,6 +31,9 @@ const (
 	FieldTexteSource = "texte_source"
 	FieldVersionDoc  = "version_document"
 	FieldConvertiLe  = "converti_le"
+	// FieldEmpreintePDF est l'empreinte SHA-256 du PDF converti
+	// (« sha256:<hex> ») : cyber maj la compare au PDF en ligne.
+	FieldEmpreintePDF = "empreinte_pdf"
 	// Relations figées d'une RFC (déclarées dans son en-tête) : RFC qu'elle
 	// met à jour (« Updates ») et qu'elle remplace (« Obsoletes »).
 	FieldMetAJour = "met_a_jour"
@@ -38,7 +41,7 @@ const (
 )
 
 // KnownFields : champs autorisés dans le frontmatter d'un texte.
-var KnownFields = []string{FieldEntree, FieldPDF, FieldTexteSource, FieldVersionDoc, FieldMetAJour, FieldRemplace, FieldConvertiLe}
+var KnownFields = []string{FieldEntree, FieldPDF, FieldTexteSource, FieldVersionDoc, FieldMetAJour, FieldRemplace, FieldConvertiLe, FieldEmpreintePDF}
 
 // Section est une partie du texte délimitée par un titre Markdown.
 type Section struct {

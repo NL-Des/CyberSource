@@ -2,6 +2,7 @@
 entree: 20-guides/recommandations-administration-securisee-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-admin_securisee_si_v3-0.pdf
 version_document: "3.0 (2021-05-11), ANSSI-PA-022"
+empreinte_pdf: sha256:f7c943ec8788c797d4db829ddfca0919c543d3b046cec120e7433de2a3a25510
 converti_le: 2026-11-12
 ---
 ## 1. Introduction

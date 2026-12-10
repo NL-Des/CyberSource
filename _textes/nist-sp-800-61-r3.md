@@ -2,6 +2,7 @@
 entree: 20-guides/nist-sp-800-61-r3.md
 pdf: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf
 version_document: "Rev. 3 (2025-04), NIST SP 800-61r3"
+empreinte_pdf: sha256:e5593d6bb85daecec7e8d9549400c7b3473bcc3f06e469c82218073afa7fba2d
 converti_le: 2026-11-13
 ---
 ## Abstract

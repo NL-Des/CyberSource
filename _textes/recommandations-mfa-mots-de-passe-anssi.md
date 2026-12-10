@@ -2,6 +2,7 @@
 entree: 20-guides/recommandations-mfa-mots-de-passe-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf
 version_document: "2.0 (2021-10-08), ANSSI-PG-078"
+empreinte_pdf: sha256:0ae95bdd8c293c79efb0719152fbb74d7e8edec01fb4efc06c6902ed79d7a508
 converti_le: 2026-11-12
 ---
 ## 1. Introduction

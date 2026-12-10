@@ -2,6 +2,7 @@
 entree: 20-guides/politique-filtrage-pare-feu-anssi.md
 pdf: https://messervices.cyber.gouv.fr/documents-guides/NP_Politique_pare_feu_NoteTech.pdf
 version_document: "1.0 (2013-03-30), DAT-NT-006/ANSSI/SDE/NP"
+empreinte_pdf: sha256:cae63c9ee41431afd3e904d58b3072593d721abca39c8f75b74f130143ce9964
 converti_le: 2026-11-12
 ---
 ## 1. Préambule
