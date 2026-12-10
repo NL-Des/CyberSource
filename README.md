@@ -2,6 +2,8 @@
 
 Base de connaissances personnelle et privée sur la cybersécurité, écrite en **Markdown standard** : elle se lit dans VS Code, sur GitHub ou par une IA, sans outil particulier.
 
+Le projet est conçu pour être utilisé par **Claude Code** : ouvert dans ce dépôt, Claude lance lui-même le serveur MCP qui interroge la base, et la commande `/maj-docs` lui fait vérifier et mettre à jour les documents. Il reste utilisable sans Claude : ce document donne les commandes pour tout lancer soi-même ([serveur MCP](#utiliser-le-serveur-mcp-avec-claude-code), [mise à jour des documents](#mettre-à-jour-les-documents)), et le détail des commandes `cyber` est dans [_conventions/outillage.md](_conventions/outillage.md).
+
 ## Objectifs
 - **Centraliser** les références utiles en cybersécurité : référentiels, organismes, outils, bases de vulnérabilités.
 - **Citer le texte normatif exact** : guides ANSSI, NIST et CNIL, référentiels OWASP, et RFC de l'IETF utiles à la conception et à la relecture de code sécurisé, convertis en Markdown et consultables section par section.
@@ -98,7 +100,11 @@ Les RFC (organisme IETF, entrées `10-referentiels/rfc-N.md`) sont celles en vig
 Prérequis : [Go](https://go.dev/dl/) installé. Pour la configuration depuis un autre projet, il faut aussi la commande `claude` (Claude Code en ligne de commande).
 
 ### Dans ce projet
-Rien à installer : le serveur est déjà déclaré dans [.mcp.json](.mcp.json), avec une **portée projet**.
+Rien à installer : le serveur est déjà déclaré dans [.mcp.json](.mcp.json), avec une **portée projet**. Claude Code le lance lui-même avec cette commande Go, depuis la racine du dépôt :
+```bash
+go -C tools run ./cmd/cyber mcp      # équivalent : cd tools && go run ./cmd/cyber mcp
+```
+Le serveur dialogue sur l'entrée et la sortie standard : on ne le lance à la main que pour un diagnostic (voir « En cas d'échec » ci-dessous).
 
 1. Ouvrez Claude Code à la racine du dépôt.
 2. À la première ouverture, Claude Code demande d'approuver le serveur `cybersource` : acceptez. Cette demande protège contre les `.mcp.json` inconnus.
